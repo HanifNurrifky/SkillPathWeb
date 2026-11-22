@@ -1,3 +1,4 @@
+HEAD
 # SkillPath
 
 Sistem e-learning berbasis web dengan asisten AI (PathAI).
@@ -38,3 +39,6 @@ Buka http://localhost:5173
 - [ ] Fase 5: kuis
 - [ ] Fase 6: PathAI
 - [ ] Fase 7: pengujian dan dokumentasi
+
+Tugas Kelompok Pemrograman WEB Universitas Gunadarma
+1f70fd865389b7c2de1583c2b41d9f1b6752a0cf
