@@ -13,6 +13,7 @@ import CourseDetail from "./pages/dashboard/admin/CourseDetail";
 import StudentCourseDetail from "./pages/dashboard/student/studentCourseDetail";
 import StudentLearningPage from "./pages/dashboard/student/StudentLearningPage";
 import StudentQuizPage from "./pages/dashboard/student/StudentQuizPage";
+import StudentHistoryPage from "./pages/dashboard/student/StudentHistoryPage";
 
 function App() {
   return (
@@ -31,6 +32,7 @@ function App() {
           {/* <Route path="/student/courses/:courseId/learn/:materialId" element={<ProtectedRoute><StudentLearningPage/></ProtectedRoute>}/> */}
           <Route path="/student/courses/:courseId/learn/:materialId" element={<StudentLearningPage/>}/>
           <Route path="/student/courses/:courseId/quiz/:quizId" element={<StudentQuizPage/>}/>
+          <Route path="student/history" element={<StudentHistoryPage/>}/>
         </Routes>
       </BrowserRouter>
     </AuthProvider>

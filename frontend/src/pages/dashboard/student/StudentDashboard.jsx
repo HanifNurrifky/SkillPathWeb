@@ -166,6 +166,9 @@ export default function StudentDashboard() {
             ↪ Logout
           </button>
         </div>
+        <Link to="/student/history">
+          Riwayat Belajar
+        </Link>
       </aside>
 
       {/* MAIN CONTENT */}
