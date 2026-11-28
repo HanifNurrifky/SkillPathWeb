@@ -1,0 +1,370 @@
+
+.student-detail-back {
+  display: inline-block;
+  margin: 0 0 20px;
+  color: #5366d9;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.student-detail-back:hover {
+  text-decoration: underline;
+}
+
+/* COURSE HERO */
+.student-detail-hero {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 25px;
+  padding: 30px;
+  margin-bottom: 22px;
+  border-radius: 13px;
+  background: linear-gradient(120deg, #5366d9, #7888ec);
+  color: #fff;
+}
+
+.student-detail-hero-content {
+  max-width: 700px;
+}
+
+.student-detail-hero h2 {
+  margin: 15px 0 10px;
+  font-size: 28px;
+}
+
+.student-detail-hero p {
+  margin: 0;
+  color: #e8eaff;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.student-detail-hero-icon {
+  font-size: 75px;
+  padding: 0 20px;
+}
+
+.student-detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-top: 22px;
+  color: #f0f1ff;
+  font-size: 12px;
+}
+
+/* PROGRESS */
+.student-detail-progress {
+  padding: 22px;
+  margin-bottom: 32px;
+  border: 1px solid #e8eaf0;
+  border-radius: 11px;
+  background: #fff;
+}
+
+.student-detail-progress-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 17px;
+}
+
+.student-detail-progress-heading h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+
+.student-detail-progress-heading p {
+  margin: 0;
+  color: #858c9b;
+  font-size: 12px;
+}
+
+.student-detail-progress-heading strong {
+  color: #5366d9;
+  font-size: 23px;
+}
+
+/* MATERIALS */
+.student-detail-materials {
+  margin-bottom: 30px;
+}
+
+.student-material-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.student-material-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px;
+  border: 1px solid #e8eaf0;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.student-material-number {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #eef0ff;
+  color: #5366d9;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.student-material-information {
+  flex: 1;
+  min-width: 0;
+}
+
+.student-material-information h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  color: #202a3c;
+}
+
+.student-material-information p {
+  margin: 0 0 10px;
+  color: #858c9b;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.student-material-meta {
+  display: flex;
+  gap: 14px;
+  color: #9299a7;
+  font-size: 11px;
+}
+
+.student-material-action {
+  flex-shrink: 0;
+}
+
+.material-completed,
+.material-pending {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.material-completed {
+  background: #e7f8ee;
+  color: #21834c;
+}
+
+.material-pending {
+  background: #f1f2f4;
+  color: #737986;
+}
+
+/* BOTTOM ACTION */
+.student-detail-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 22px;
+  border: 1px solid #e8eaf0;
+  border-radius: 11px;
+  background: #fff;
+}
+
+.student-detail-action h3 {
+  margin: 0 0 7px;
+  font-size: 15px;
+}
+
+.student-detail-action p {
+  margin: 0;
+  color: #858c9b;
+  font-size: 12px;
+}
+
+.student-detail-action button {
+  padding: 12px 18px;
+  border: none;
+  border-radius: 7px;
+  background: #5366d9;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.student-detail-action button:hover {
+  background: #4052c2;
+}
+
+/* NOT FOUND */
+.student-detail-not-found {
+  max-width: 500px;
+  margin: 100px auto;
+  padding: 30px;
+  text-align: center;
+}
+
+.student-detail-not-found a {
+  display: inline-block;
+  margin-top: 15px;
+  color: #5366d9;
+}
+
+
+/* STUDENT QUIZ LIST */
+
+.student-detail-quizzes {
+  margin-top: 30px;
+}
+
+.student-quiz-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.student-quiz-item {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 20px;
+  background: #ffffff;
+  border: 1px solid #e8edf5;
+  border-radius: 12px;
+  transition: 0.2s ease;
+}
+
+.student-quiz-item:hover {
+  border-color: #93c5fd;
+  box-shadow: 0 4px 15px rgba(15, 23, 42, 0.04);
+}
+
+.student-quiz-icon {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #eff6ff;
+  border-radius: 10px;
+  font-size: 23px;
+}
+
+.student-quiz-information {
+  flex: 1;
+  min-width: 0;
+}
+
+.student-quiz-information h3 {
+  margin: 0 0 7px;
+  color: #172033;
+  font-size: 15px;
+}
+
+.student-quiz-information p {
+  margin: 0 0 10px;
+  color: #64748b;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.student-quiz-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.student-quiz-meta span {
+  padding: 5px 9px;
+  color: #64748b;
+  background: #f1f5f9;
+  border-radius: 5px;
+  font-size: 11px;
+}
+
+.student-quiz-meta span:last-child {
+  color: #15803d;
+  background: #dcfce7;
+}
+
+.student-quiz-button {
+  display: inline-block;
+  padding: 10px 15px;
+  color: #ffffff;
+  background: #2563eb;
+  border-radius: 8px;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: 0.2s;
+}
+
+.student-quiz-button:hover {
+  background: #1d4ed8;
+}
+
+@media (max-width: 650px) {
+  .student-quiz-item {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    padding: 16px;
+  }
+
+  .student-quiz-information {
+    flex-basis: calc(100% - 66px);
+  }
+
+  .student-quiz-action {
+    width: 100%;
+  }
+
+  .student-quiz-button {
+    display: block;
+    text-align: center;
+  }
+}
+
+
+/* RESPONSIVE */
+@media (max-width: 700px) {
+  .student-detail-hero {
+    padding: 22px;
+  }
+
+  .student-detail-hero h2 {
+    font-size: 22px;
+  }
+
+  .student-detail-hero-icon {
+    display: none;
+  }
+
+  .student-material-item {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .student-material-action {
+    width: 100%;
+    padding-left: 54px;
+  }
+
+  .student-detail-action {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

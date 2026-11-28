@@ -10,6 +10,9 @@ import Register from "./pages/Register";
 import Dashboard from "./pages/dashboard/Dashboard";
 import CourseManagement from "./pages/dashboard/admin/CourseManagement";
 import CourseDetail from "./pages/dashboard/admin/CourseDetail";
+import StudentCourseDetail from "./pages/dashboard/student/studentCourseDetail";
+import StudentLearningPage from "./pages/dashboard/student/StudentLearningPage";
+import StudentQuizPage from "./pages/dashboard/student/StudentQuizPage";
 
 function App() {
   return (
@@ -23,6 +26,11 @@ function App() {
           {/* <Route path="/admin/courses" element={<ProtectedRoute><CourseManagement/></ProtectedRoute>}/> */}
           <Route path="/admin/courses" element={<CourseManagement/>}/>
           <Route path="/preview/courses/:id" element={<CourseDetail/>}/>
+          {/* <Route path="/student/courses/:id" element={<ProtectedRoute><StudentCourseDetail/></ProtectedRoute>}/> */}
+          <Route path="/student/courses/:id" element={<StudentCourseDetail/>}/>
+          {/* <Route path="/student/courses/:courseId/learn/:materialId" element={<ProtectedRoute><StudentLearningPage/></ProtectedRoute>}/> */}
+          <Route path="/student/courses/:courseId/learn/:materialId" element={<StudentLearningPage/>}/>
+          <Route path="/student/courses/:courseId/quiz/:quizId" element={<StudentQuizPage/>}/>
         </Routes>
       </BrowserRouter>
     </AuthProvider>
