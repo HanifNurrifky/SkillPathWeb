@@ -15,18 +15,6 @@ export default function AdminDashboard() {
       icon: "📚",
       description: "Course tersedia",
     },
-    {
-      title: "Total Student",
-      value: "85",
-      icon: "👨‍🎓",
-      description: "Student terdaftar",
-    },
-    {
-      title: "Total Pengunjung",
-      value: "245",
-      icon: "👁️",
-      description: "Total akses website",
-    },
   ];
 
   const courses = [
@@ -52,20 +40,6 @@ export default function AdminDashboard() {
       status: "Draft",
     },
   ];
-
-  const visitorData = [
-    { day: "Sen", visitors: 30 },
-    { day: "Sel", visitors: 45 },
-    { day: "Rab", visitors: 35 },
-    { day: "Kam", visitors: 60 },
-    { day: "Jum", visitors: 50 },
-    { day: "Sab", visitors: 75 },
-    { day: "Min", visitors: 65 },
-  ];
-
-  const maxVisitors = Math.max(
-    ...visitorData.map((item) => item.visitors)
-  );
 
   async function handleLogout() {
     try {
@@ -97,11 +71,6 @@ export default function AdminDashboard() {
             <span>📚</span>
             Course Management
           </Link>
-
-          <Link to="/admin/students" className="sidebar-link">
-            <span>👥</span>
-            Student Management
-          </Link>
         </div>
 
         <div className="admin-sidebar-bottom">
@@ -131,7 +100,7 @@ export default function AdminDashboard() {
         <header className="admin-header">
           <div>
             <h1>Dashboard</h1>
-            <p>Ringkasan aktivitas SkillPathWeb</p>
+            <p>Ringkasan pengelolaan kursus SkillPathWeb</p>
           </div>
 
           <div className="admin-header-user">
@@ -142,16 +111,18 @@ export default function AdminDashboard() {
           </div>
         </header>
 
+        {/* WELCOME SECTION */}
         <section className="admin-welcome">
           <div>
             <h2>
               Selamat datang, {user?.username || "Admin"}!
             </h2>
             <p>
-              Kelola course, student, dan pantau aktivitas
-              pengunjung SkillPathWeb melalui dashboard ini.
+              Kelola kursus, materi pembelajaran, dan kuis
+              melalui dashboard SkillPathWeb.
             </p>
           </div>
+
           <div className="welcome-icon">🎓</div>
         </section>
 
@@ -168,37 +139,6 @@ export default function AdminDashboard() {
               </div>
             </div>
           ))}
-        </section>
-
-        {/* VISITOR CHART */}
-        <section className="admin-panel">
-          <div className="panel-header">
-            <div>
-              <h2>Statistik Pengunjung</h2>
-              <p>Jumlah pengunjung selama 7 hari terakhir</p>
-            </div>
-
-            <span className="panel-period">7 Hari Terakhir</span>
-          </div>
-
-          <div className="visitor-chart">
-            {visitorData.map((item) => (
-              <div className="chart-column" key={item.day}>
-                <span className="chart-value">{item.visitors}</span>
-
-                <div className="chart-bar-wrapper">
-                  <div
-                    className="chart-bar"
-                    style={{
-                      height: `${(item.visitors / maxVisitors) * 100}%`,
-                    }}
-                  />
-                </div>
-
-                <span className="chart-day">{item.day}</span>
-              </div>
-            ))}
-          </div>
         </section>
 
         {/* COURSE TABLE */}
@@ -231,8 +171,11 @@ export default function AdminDashboard() {
                     <td>
                       <strong>{course.name}</strong>
                     </td>
+
                     <td>{course.category}</td>
+
                     <td>{course.students} Student</td>
+
                     <td>
                       <span
                         className={`course-status ${

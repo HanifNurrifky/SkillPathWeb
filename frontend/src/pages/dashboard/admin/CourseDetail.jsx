@@ -139,7 +139,7 @@ export default function CourseDetail() {
     <div className="course-detail-page">
       <header className="detail-header">
         <div>
-          <Link to="/preview/courses" className="detail-back-link">
+          <Link to="/admin/courses" className="detail-back-link">
             ← Kembali ke Course Management
           </Link>
 
