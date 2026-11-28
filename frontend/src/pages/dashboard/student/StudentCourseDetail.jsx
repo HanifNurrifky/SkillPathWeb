@@ -365,6 +365,12 @@ export default function StudentCourseDetail() {
                 >
                 Mulai Belajar
             </Link>
+            <Link
+                to={`/student/courses/${id}/ai`}
+                className="student-ai-button"
+                >
+                ✦ Tanya AI tentang Course Ini
+            </Link>
         </section>
       </main>
     </div>
