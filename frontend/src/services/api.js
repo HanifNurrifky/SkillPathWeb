@@ -64,3 +64,27 @@ export const adminCoursesApi = {
   update: (id, changes) =>
     request(`/admin/courses/${id}/`, { method: "PATCH", body: changes }),
 };
+
+export const adminCourseContentApi = {
+  saveModule: (courseId, moduleId, body) => {
+    const base = `/admin/courses/${courseId}/modules/`;
+    return moduleId === null
+      ? request(base, { method: "POST", body })
+      : request(`${base}${moduleId}/`, { method: "PATCH", body });
+  },
+
+  saveLesson: (moduleId, lessonId, body) => {
+    const base = `/admin/modules/${moduleId}/lessons/`;
+    return lessonId === null
+      ? request(base, { method: "POST", body })
+      : request(`${base}${lessonId}/`, { method: "PATCH", body });
+  },
+};
+
+export const adminQuizApi = {
+  list: (lessonId) => request(`/admin/lessons/${lessonId}/quizzes/`),
+  create: (path, body) => request(path, { method: "POST", body }),
+  update: (path, id, body) =>
+    request(`${path}${id}/`, { method: "PATCH", body }),
+  remove: (path, id) => request(`${path}${id}/`, { method: "DELETE" }),
+};

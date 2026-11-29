@@ -1,7 +1,9 @@
 from django.contrib import admin
 from django.urls import include, path
 
-from courses.views import LessonCompletionView, LessonDetailView, AdminCourseListView, AdminCourseDetailView
+from courses.views import (LessonCompletionView, LessonDetailView, 
+                           AdminCourseListView, AdminCourseDetailView,
+                           AdminModuleViewSet, AdminLessonViewSet)
 
 from learning.views import MyEnrollmentsView
 from learning.quiz_views import QuizAttemptsView, QuizDetailView
@@ -17,4 +19,9 @@ urlpatterns = [
     path("api/quizzes/<int:pk>/attempts/", QuizAttemptsView.as_view(), name="quiz-attempts"),
     path("api/admin/courses/", AdminCourseListView.as_view(), name="admin-course-list"),
     path("api/admin/courses/<int:pk>/", AdminCourseDetailView.as_view(), name="admin-course-detail"),
+    path("api/admin/courses/<int:course_id>/modules/", AdminModuleViewSet.as_view({"post": "create"})),
+    path("api/admin/courses/<int:course_id>/modules/<int:pk>/", AdminModuleViewSet.as_view({"patch": "partial_update"})),
+    path("api/admin/modules/<int:module_id>/lessons/", AdminLessonViewSet.as_view({"post": "create"})),
+    path("api/admin/modules/<int:module_id>/lessons/<int:pk>/", AdminLessonViewSet.as_view({"patch": "partial_update"})),
+    path("api/admin/", include("learning.admin_quiz_urls")),
 ]

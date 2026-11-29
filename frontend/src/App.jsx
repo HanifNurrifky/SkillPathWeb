@@ -13,6 +13,8 @@ import StudentLearningPage from "./pages/dashboard/student/StudentLearningPage";
 import StudentQuizPage from "./pages/dashboard/student/StudentQuizPage";
 import StudentHistoryPage from "./pages/dashboard/student/StudentHistoryPage";
 import StudentAIAssistant from "./pages/dashboard/student/StudentAIAssistant";
+import CourseContentEditor from "./pages/dashboard/admin/CourseContentEditor";
+import LessonQuizEditor from "./pages/dashboard/admin/LessonQuizEditor";
 
 function App() {
   return (
@@ -39,6 +41,8 @@ function App() {
             path="/student/courses/:courseId/ai"
             element={<StudentAIAssistant />}
           />
+          <Route path="/admin/courses/:id/content" element={<CourseContentEditor />} />
+          <Route path="/admin/courses/:courseId/lessons/:lessonId/quizzes" element={<LessonQuizEditor />} />
         </Routes>
       </BrowserRouter>
     </AuthProvider>

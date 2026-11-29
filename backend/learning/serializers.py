@@ -46,3 +46,27 @@ class QuizAttemptSerializer(serializers.ModelSerializer):
     class Meta:
         model = QuizAttempt
         fields = ["id", "quiz_id", "score", "submitted_at"]
+
+class AdminChoiceSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Choice
+        fields = ["id", "text", "is_correct"]
+
+
+class AdminQuestionSerializer(serializers.ModelSerializer):
+    choices = AdminChoiceSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Question
+        fields = ["id", "text", "order", "choices"]
+
+
+class AdminQuizSerializer(serializers.ModelSerializer):
+    passing_score = serializers.IntegerField(
+        min_value=0, max_value=100, required=False
+    )
+    questions = AdminQuestionSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Quiz
+        fields = ["id", "title", "passing_score", "questions"]

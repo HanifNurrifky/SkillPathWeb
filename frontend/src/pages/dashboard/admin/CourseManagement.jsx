@@ -269,7 +269,7 @@ export default function CourseManagement() {
                   <td>
                     <div className="course-actions">
                       <Link
-                        to={`/preview/courses/${course.id}`}
+                        to={`/admin/courses/${course.id}/content`}
                         className="manage-course-button"
                       >
                         Kelola

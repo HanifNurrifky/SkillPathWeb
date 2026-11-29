@@ -42,3 +42,23 @@ class AdminCourseSerializer(serializers.ModelSerializer):
     class Meta:
         model = Course
         fields = ["id", "title", "description", "status"]
+
+class AdminLessonSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Lesson
+        fields = ["id", "title", "content", "order"]
+
+
+class AdminModuleSerializer(serializers.ModelSerializer):
+    lessons = AdminLessonSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Module
+        fields = ["id", "title", "order", "lessons"]
+
+
+class AdminCourseDetailSerializer(AdminCourseSerializer):
+    modules = AdminModuleSerializer(many=True, read_only=True)
+
+    class Meta(AdminCourseSerializer.Meta):
+        fields = ["id", "title", "description", "status", "modules"]

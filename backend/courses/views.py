@@ -1,19 +1,31 @@
-from rest_framework.generics import ListAPIView, RetrieveAPIView, ListCreateAPIView, RetrieveUpdateAPIView
-from rest_framework.permissions import AllowAny, IsAuthenticated
-
-from accounts.permissions import IsStudentRole, IsAdminRole
-
-from .models import Course, Lesson
-from .serializers import CourseDetailSerializer, CourseListSerializer, LessonDetailSerializer, AdminCourseSerializer
-
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
+from rest_framework.generics import (
+    ListAPIView,
+    ListCreateAPIView,
+    RetrieveAPIView,
+    RetrieveUpdateAPIView,
+)
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework.viewsets import ModelViewSet
 
+from accounts.permissions import IsAdminRole, IsStudentRole
 from learning.models import LessonProgress
+
+from .models import Course, Lesson, Module
+from .serializers import (
+    AdminCourseDetailSerializer,
+    AdminCourseSerializer,
+    AdminLessonSerializer,
+    AdminModuleSerializer,
+    CourseDetailSerializer,
+    CourseListSerializer,
+    LessonDetailSerializer,
+)
 
 
 class CourseListView(ListAPIView):
@@ -79,5 +91,29 @@ class AdminCourseListView(ListCreateAPIView):
 
 class AdminCourseDetailView(RetrieveUpdateAPIView):
     permission_classes = [IsAuthenticated, IsAdminRole]
-    serializer_class = AdminCourseSerializer
-    queryset = Course.objects.all()
+    serializer_class = AdminCourseDetailSerializer
+    queryset = Course.objects.prefetch_related("modules__lessons")
+
+
+class AdminModuleViewSet(ModelViewSet):
+    permission_classes = [IsAuthenticated, IsAdminRole]
+    serializer_class = AdminModuleSerializer
+
+    def get_queryset(self):
+        return Module.objects.filter(course_id=self.kwargs["course_id"])
+
+    def perform_create(self, serializer):
+        course = get_object_or_404(Course, pk=self.kwargs["course_id"])
+        serializer.save(course=course)
+
+
+class AdminLessonViewSet(ModelViewSet):
+    permission_classes = [IsAuthenticated, IsAdminRole]
+    serializer_class = AdminLessonSerializer
+
+    def get_queryset(self):
+        return Lesson.objects.filter(module_id=self.kwargs["module_id"])
+
+    def perform_create(self, serializer):
+        module = get_object_or_404(Module, pk=self.kwargs["module_id"])
+        serializer.save(module=module)
