@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContext";
 import "./StudentAIAssistant.css";
+import { pathAiApi } from "../../../services/api";
 
 const courseData = {
   1: {
@@ -112,6 +113,33 @@ export default function StudentAIAssistant() {
   );
 
   const messages = activeConversation?.messages || [];
+
+const [lessons, setLessons] = useState([]);
+const [selectedLessonId, setSelectedLessonId] = useState("");
+const [sending, setSending] = useState(false);
+const [chatError, setChatError] = useState("");
+
+const lessonId = activeConversation?.lessonId ?? selectedLessonId;
+
+useEffect(() => {
+  let ignore = false;
+
+  pathAiApi.getCourse(courseId)
+    .then((data) => {
+      if (ignore) return;
+
+      const items = data.modules.flatMap((module) => module.lessons);
+      setLessons(items);
+      setSelectedLessonId(items[0]?.id ?? "");
+    })
+    .catch((error) => {
+      if (!ignore) setChatError(error.message);
+    });
+
+  return () => {
+    ignore = true;
+  };
+}, [courseId]);
 
   if (!course) {
     return (
@@ -404,6 +432,24 @@ export default function StudentAIAssistant() {
           </div>
 
           <div className="ai-input-footer">
+            <label>
+              Materi{" "}
+              <select
+                value={lessonId}
+                disabled={sending || !!activeConversation}
+                onChange={(event) => setSelectedLessonId(Number(event.target.value))}
+              >
+                {lessons.length === 0 && <option value="">Belum ada materi</option>}
+                {lessons.map((lesson) => (
+                  <option key={lesson.id} value={lesson.id}>
+                    {lesson.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            {chatError && <p role="alert">{chatError}</p>}
+            
             <span>
               <span className="ai-input-lock">▣</span>
               Jawaban dibatasi pada materi course ini.

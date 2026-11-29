@@ -88,3 +88,8 @@ export const adminQuizApi = {
     request(`${path}${id}/`, { method: "PATCH", body }),
   remove: (path, id) => request(`${path}${id}/`, { method: "DELETE" }),
 };
+
+export const pathAiApi = {
+  getCourse: (courseId) => request(`/courses/${courseId}/`),
+  chat: (payload) => request("/ai/chat/", { method: "POST", body: payload }),
+};
