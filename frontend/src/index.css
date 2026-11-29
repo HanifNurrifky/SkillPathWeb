@@ -31,3 +31,10 @@ a {
   width: 100%;
   min-height: 100vh;
 }
+
+.center-text {
+  padding: 80px 20px;
+  text-align: center;
+  color: #64748b;
+  font-size: 14px;
+}

@@ -388,3 +388,28 @@
     flex-direction: column;
   }
 }
+
+/* TOMBOL UTAMA (Mulai Belajar / Daftar Course) */
+.student-primary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 20px;
+  border: none;
+  border-radius: 9px;
+  background: #5366d9;
+  color: #fff;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.student-primary-button:hover {
+  background: #4052c2;
+}
+
+.student-detail-action {
+  flex-wrap: wrap;
+}

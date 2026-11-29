@@ -89,43 +89,48 @@ export default function StudentLearningPage() {
   }
 
   return (
-    <div className="student-dashboard learning-page">
+    <div className="student-layout learning-page">
       <aside className="student-sidebar">
-        <div className="sidebar-brand">
-          <h2>SkillPath</h2>
-          <span>Learning Platform</span>
+        <div className="student-brand">
+          <div className="student-brand-icon">S</div>
+          <h2>SkillPathWeb</h2>
         </div>
 
-        <nav className="sidebar-menu">
-          <Link to="/dashboard" className="sidebar-link">
+        <div className="student-sidebar-section">
+          <p className="student-sidebar-label">MENU UTAMA</p>
+
+          <Link to="/dashboard" className="student-nav-link">
             <span>▦</span>
             Dashboard
           </Link>
 
           <Link
-            to="/dashboard#my-courses"
-            className="sidebar-link"
+            to="/dashboard"
+            className="student-nav-link active"
           >
-            <span>▤</span>
+            <span>📚</span>
             Kursus Saya
           </Link>
 
           <Link
-            to="/dashboard#explore-courses"
-            className="sidebar-link"
+            to="/dashboard#course-catalog"
+            className="student-nav-link"
           >
-            <span>⌕</span>
+            <span>🔎</span>
             Jelajahi Course
           </Link>
-        </nav>
+        </div>
 
-        <div className="sidebar-profile">
-          <div className="profile-avatar">
-            {user?.username?.charAt(0).toUpperCase() || "S"}
-          </div>
-          <div>
-            <strong>{user?.username || "Student"}</strong>
-            <span>Peserta</span>
+        <div className="student-sidebar-bottom">
+          <div className="student-profile">
+            <div className="student-profile-avatar">
+              {(user?.username || "S").charAt(0).toUpperCase()}
+            </div>
+
+            <div>
+              <strong>{user?.username || "Peserta"}</strong>
+              <small>Peserta Didik</small>
+            </div>
           </div>
         </div>
       </aside>
