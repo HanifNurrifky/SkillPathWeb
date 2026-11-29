@@ -2,10 +2,11 @@
 import { useAuth } from "../../context/AuthContext";
 
 import AdminDashboard from "./admin/AdminDashboard";
-import StudentDashboard from "./StudentDashboard";
+import StudentDashboard from "./student/StudentDashboard";
 
 export default function Dashboard() {
-  return <AdminDashboard />; // Test dashboard untuk admin
+  // return <AdminDashboard />; // Test dashboard untuk admin
+  return <StudentDashboard/>; // Test dashboard untuk student
   // return <StudentDashboard/>; // Test dashboard untuk student
   // const { user } = useAuth();
 

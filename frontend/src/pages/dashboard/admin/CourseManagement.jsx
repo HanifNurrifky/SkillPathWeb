@@ -1,17 +1,24 @@
 import { useEffect, useState } from "react";
-import { Navigate } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 
 import { useAuth } from "../../../context/AuthContext";
 import { adminCoursesApi } from "../../../services/api";
+import "./CourseManagement.css";
 
-const emptyForm = { title: "", description: "" };
+const emptyForm = {
+  title: "",
+  description: "",
+  status: "draft",
+};
 
 export default function CourseManagement() {
   const { user, loading } = useAuth();
   const isAdmin = user?.role === "admin";
+
   const [courses, setCourses] = useState([]);
-  const [form, setForm] = useState(emptyForm);
+  const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
+  const [formData, setFormData] = useState(emptyForm);
   const [loadingCourses, setLoadingCourses] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -20,6 +27,7 @@ export default function CourseManagement() {
     if (!isAdmin) return;
 
     let ignore = false;
+
     adminCoursesApi.list()
       .then((data) => {
         if (!ignore) setCourses(data);
@@ -36,111 +44,255 @@ export default function CourseManagement() {
     };
   }, [isAdmin]);
 
+  function handleChange(event) {
+    const { name, value } = event.target;
+    setFormData((previous) => ({ ...previous, [name]: value }));
+  }
+
   function resetForm() {
+    setFormData(emptyForm);
     setEditingId(null);
-    setForm(emptyForm);
+    setShowForm(false);
   }
 
-  function startEdit(course) {
-    setEditingId(course.id);
-    setForm({ title: course.title, description: course.description });
-  }
-
-  async function saveCourse(id, changes) {
-    setSaving(true);
+  function handleAdd() {
+    setFormData(emptyForm);
+    setEditingId(null);
     setError("");
+    setShowForm(true);
+  }
 
-    try {
-      const saved = id === null
-        ? await adminCoursesApi.create(changes)
-        : await adminCoursesApi.update(id, changes);
-
-      setCourses((current) =>
-        id === null
-          ? [saved, ...current]
-          : current.map((course) => course.id === saved.id ? saved : course)
-      );
-      return true;
-    } catch (err) {
-      setError(err.message);
-      return false;
-    } finally {
-      setSaving(false);
-    }
+  function handleEdit(course) {
+    setFormData({
+      title: course.title,
+      description: course.description ?? "",
+      status: course.status,
+    });
+    setEditingId(course.id);
+    setError("");
+    setShowForm(true);
   }
 
   async function handleSubmit(event) {
     event.preventDefault();
-    if (await saveCourse(editingId, form)) resetForm();
+    if (saving) return;
+
+    const title = formData.title.trim();
+    if (!title) {
+      setError("Nama course wajib diisi.");
+      return;
+    }
+
+    setSaving(true);
+    setError("");
+
+    const payload = { ...formData, title };
+
+    try {
+      if (editingId === null) {
+        const created = await adminCoursesApi.create(payload);
+        setCourses((previous) => [created, ...previous]);
+      } else {
+        const updated = await adminCoursesApi.update(editingId, payload);
+        setCourses((previous) =>
+          previous.map((course) =>
+            course.id === updated.id ? updated : course
+          )
+        );
+      }
+
+      resetForm();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
   }
 
   if (loading) return <p>Memeriksa sesi...</p>;
   if (!user) return <Navigate to="/login" replace />;
   if (!isAdmin) return <p>Halaman ini khusus Admin.</p>;
 
+  const publishedCount = courses.filter(
+    (course) => course.status === "published"
+  ).length;
+  const draftCount = courses.filter((course) => course.status === "draft").length;
+
   return (
-    <main>
-      <h1>Course Management</h1>
+    <div className="course-management">
+      <header className="course-header">
+        <div>
+          <Link to="/dashboard" className="back-link">
+            ← Kembali ke Dashboard
+          </Link>
+          <h1>Course Management</h1>
+          <p>Kelola seluruh course yang tersedia di SkillPath.</p>
+        </div>
+
+        <button
+          type="button"
+          className="add-course-button"
+          disabled={loadingCourses || saving}
+          onClick={handleAdd}
+        >
+          + Tambah Course
+        </button>
+      </header>
+
       {error && <p role="alert">{error}</p>}
 
-      <form onSubmit={handleSubmit}>
-        <fieldset disabled={saving || loadingCourses}>
-          <legend>{editingId === null ? "Tambah kursus" : "Edit kursus"}</legend>
+      <section className="course-summary">
+        <div className="course-summary-card">
+          <span>Total Course</span>
+          <h2>{courses.length}</h2>
+        </div>
+        <div className="course-summary-card">
+          <span>Published</span>
+          <h2>{publishedCount}</h2>
+        </div>
+        <div className="course-summary-card">
+          <span>Draft</span>
+          <h2>{draftCount}</h2>
+        </div>
+      </section>
 
-          <label>
-            Judul
-            <input
-              required
-              value={form.title}
-              onChange={(event) => setForm({ ...form, title: event.target.value })}
-            />
-          </label>
+      {showForm && (
+        <section className="course-form-section">
+          <h2>{editingId === null ? "Tambah Course Baru" : "Edit Course"}</h2>
 
-          <label>
-            Deskripsi
-            <textarea
-              value={form.description}
-              onChange={(event) => setForm({ ...form, description: event.target.value })}
-            />
-          </label>
+          <form onSubmit={handleSubmit}>
+            <div className="form-group">
+              <label htmlFor="title">Nama Course</label>
+              <input
+                id="title"
+                name="title"
+                type="text"
+                value={formData.title}
+                onChange={handleChange}
+                placeholder="Contoh: Java Programming"
+                disabled={saving}
+                required
+              />
+            </div>
 
-          <button type="submit">
-            {editingId === null ? "Simpan draft" : "Simpan perubahan"}
-          </button>
-          {editingId !== null && (
-            <button type="button" onClick={resetForm}>Batal</button>
-          )}
-        </fieldset>
-      </form>
+            <div className="form-group">
+              <label htmlFor="description">Deskripsi</label>
+              <textarea
+                id="description"
+                name="description"
+                value={formData.description}
+                onChange={handleChange}
+                placeholder="Tuliskan deskripsi course..."
+                rows={4}
+                disabled={saving}
+              />
+            </div>
 
-      {loadingCourses ? <p>Memuat kursus...</p> : (
-        <table>
-          <thead>
-            <tr><th>Judul</th><th>Status</th><th>Aksi</th></tr>
-          </thead>
-          <tbody>
-            {courses.map((course) => (
-              <tr key={course.id}>
-                <td>{course.title}</td>
-                <td>{course.status === "published" ? "Terbit" : "Draft"}</td>
-                <td>
-                  <button disabled={saving} onClick={() => startEdit(course)}>
-                    Edit
-                  </button>
-                  {course.status === "draft" && (
-                    <button
-                      disabled={saving}
-                      onClick={() => saveCourse(course.id, { status: "published" })}
-                    >
-                      Terbitkan
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+            <div className="form-group">
+              <label htmlFor="status">Status</label>
+              <select
+                id="status"
+                name="status"
+                value={formData.status}
+                onChange={handleChange}
+                disabled={saving}
+              >
+                <option value="draft">Draft</option>
+                <option value="published">Published</option>
+              </select>
+            </div>
+
+            <div className="course-form-actions">
+              <button
+                type="button"
+                className="cancel-button"
+                disabled={saving}
+                onClick={resetForm}
+              >
+                Batal
+              </button>
+              <button type="submit" className="save-button" disabled={saving}>
+                {saving
+                  ? "Menyimpan..."
+                  : editingId === null
+                    ? "Simpan Course"
+                    : "Simpan Perubahan"}
+              </button>
+            </div>
+          </form>
+        </section>
       )}
-    </main>
+
+      <section className="course-list-section">
+        <div className="course-list-heading">
+          <div>
+            <h2>Daftar Course</h2>
+            <p>Daftar course yang telah dibuat oleh Admin.</p>
+          </div>
+        </div>
+
+        <div className="course-table-wrapper">
+          <table className="course-table">
+            <thead>
+              <tr>
+                <th>Nama Course</th>
+                <th>Kategori</th>
+                <th>Peserta</th>
+                <th>Status</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loadingCourses && (
+                <tr>
+                  <td colSpan={5} className="empty-course">Memuat course...</td>
+                </tr>
+              )}
+              {!loadingCourses && courses.length === 0 && !error && (
+                <tr>
+                  <td colSpan={5} className="empty-course">Belum ada course.</td>
+                </tr>
+              )}
+              {courses.map((course) => (
+                <tr key={course.id}>
+                  <td>
+                    <strong>{course.title}</strong>
+                    <small>{course.description}</small>
+                  </td>
+                  <td>{course.category ?? "—"}</td>
+                  <td>{course.students ?? "—"}</td>
+                  <td>
+                    <span className={`course-status-badge ${course.status}`}>
+                      {course.status === "published" ? "Published" : "Draft"}
+                    </span>
+                  </td>
+                  <td>
+                    <div className="course-actions">
+                      <Link
+                        to={`/preview/courses/${course.id}`}
+                        className="manage-course-button"
+                      >
+                        Kelola
+                      </Link>
+                      <button
+                        type="button"
+                        className="edit-button"
+                        disabled={saving}
+                        onClick={() => handleEdit(course)}
+                      >
+                        Edit
+                      </button>
+                      <button type="button" className="delete-button" disabled>
+                        Hapus
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
   );
 }
