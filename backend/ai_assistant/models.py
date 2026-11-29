@@ -41,6 +41,9 @@ class ChatMessage(models.Model):
     )
     sender = models.CharField(max_length=10, choices=Sender.choices)
     content = models.TextField()
+    # Diisi hanya untuk pesan AI: provider/model yang benar-benar menjawab.
+    provider = models.CharField(max_length=50, blank=True)
+    model = models.CharField(max_length=100, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

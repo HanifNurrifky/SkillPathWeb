@@ -11,6 +11,7 @@ from learning.quiz_views import QuizAttemptsView, QuizDetailView
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/auth/", include("accounts.urls")),
+    path("api/ai/", include("ai_assistant.urls")),
     path("api/courses/", include("courses.urls")),
     path("api/lessons/<int:pk>/", LessonDetailView.as_view(), name="lesson-detail"),
     path("api/lessons/<int:pk>/completion/", LessonCompletionView.as_view(), name="lesson-completion"),
