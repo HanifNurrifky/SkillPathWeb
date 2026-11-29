@@ -88,3 +88,33 @@ export const adminQuizApi = {
     request(`${path}${id}/`, { method: "PATCH", body }),
   remove: (path, id) => request(`${path}${id}/`, { method: "DELETE" }),
 };
+
+// Katalog publik dan pendaftaran kursus oleh peserta.
+export const catalogApi = {
+  list: () => request("/courses/"),
+  enroll: (courseId) =>
+    request(`/courses/${courseId}/enroll/`, { method: "POST" }),
+};
+
+// Data belajar milik peserta yang sedang login.
+export const studentApi = {
+  enrollments: () => request("/me/enrollments/"),
+  course: (courseId) => request(`/me/courses/${courseId}/`),
+  lesson: (lessonId) => request(`/lessons/${lessonId}/`),
+  completeLesson: (lessonId) =>
+    request(`/lessons/${lessonId}/completion/`, {
+      method: "PUT",
+      body: { is_completed: true },
+    }),
+  quiz: (quizId) => request(`/quizzes/${quizId}/`),
+  submitQuiz: (quizId, answers) =>
+    request(`/quizzes/${quizId}/attempts/`, { method: "POST", body: { answers } }),
+  attempts: () => request("/me/attempts/"),
+};
+
+// PathAI. Kunci API provider hanya ada di backend.
+export const aiApi = {
+  chat: (payload) => request("/ai/chat/", { method: "POST", body: payload }),
+  conversations: () => request("/ai/conversations/"),
+  conversation: (id) => request(`/ai/conversations/${id}/`),
+};

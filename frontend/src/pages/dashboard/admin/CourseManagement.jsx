@@ -7,6 +7,7 @@ import "./CourseManagement.css";
 
 const emptyForm = {
   title: "",
+  category: "",
   description: "",
   status: "draft",
 };
@@ -65,6 +66,7 @@ export default function CourseManagement() {
   function handleEdit(course) {
     setFormData({
       title: course.title,
+      category: course.category ?? "",
       description: course.description ?? "",
       status: course.status,
     });
@@ -86,7 +88,7 @@ export default function CourseManagement() {
     setSaving(true);
     setError("");
 
-    const payload = { ...formData, title };
+    const payload = { ...formData, title, category: formData.category.trim() };
 
     try {
       if (editingId === null) {
@@ -117,6 +119,9 @@ export default function CourseManagement() {
     (course) => course.status === "published"
   ).length;
   const draftCount = courses.filter((course) => course.status === "draft").length;
+  const existingCategories = [
+    ...new Set(courses.map((course) => course.category).filter(Boolean)),
+  ].sort();
 
   return (
     <div className="course-management">
@@ -173,6 +178,26 @@ export default function CourseManagement() {
                 disabled={saving}
                 required
               />
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="category">Kategori</label>
+              <input
+                id="category"
+                name="category"
+                type="text"
+                list="category-options"
+                value={formData.category}
+                onChange={handleChange}
+                placeholder="Contoh: Programming"
+                maxLength={100}
+                disabled={saving}
+              />
+              <datalist id="category-options">
+                {existingCategories.map((category) => (
+                  <option key={category} value={category} />
+                ))}
+              </datalist>
             </div>
 
             <div className="form-group">
@@ -259,7 +284,7 @@ export default function CourseManagement() {
                     <strong>{course.title}</strong>
                     <small>{course.description}</small>
                   </td>
-                  <td>{course.category ?? "—"}</td>
+                  <td>{course.category || "—"}</td>
                   <td>{course.students ?? "—"}</td>
                   <td>
                     <span className={`course-status-badge ${course.status}`}>

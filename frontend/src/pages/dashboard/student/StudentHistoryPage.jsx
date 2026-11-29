@@ -1,36 +1,62 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContext";
+import { studentApi } from "../../../services/api";
 import "./StudentHistoryPage.css";
 
-const historyData = [
-  {
-    id: 1,
-    title: "Web Development",
-    category: "Programming",
-    instructor: "Admin SkillPath",
-    progress: 65,
-    status: "Sedang Berjalan",
-    lastActivity: "28 November 2026",
-    quizResults: [
-      { title: "Quiz Dasar Web Development", score: 80 },
-    ],
-  },
-  {
-    id: 2,
-    title: "Python Programming",
-    category: "Programming",
-    instructor: "Admin SkillPath",
-    progress: 100,
-    status: "Selesai",
-    lastActivity: "25 November 2026",
-    quizResults: [
-      { title: "Quiz Dasar Python", score: 90 },
-    ],
-  },
-];
+function formatDate(value) {
+  return new Date(value).toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
 
 export default function StudentHistoryPage() {
   const { user } = useAuth();
+
+  const [enrollments, setEnrollments] = useState([]);
+  const [attempts, setAttempts] = useState([]);
+  const [loadingData, setLoadingData] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let ignore = false;
+
+    Promise.all([studentApi.enrollments(), studentApi.attempts()])
+      .then(([enrollmentData, attemptData]) => {
+        if (ignore) return;
+        setEnrollments(enrollmentData);
+        setAttempts(attemptData);
+      })
+      .catch((err) => {
+        if (!ignore) setError(err.message);
+      })
+      .finally(() => {
+        if (!ignore) setLoadingData(false);
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  const historyData = enrollments.map((enrollment) => {
+    const progress = Math.round(enrollment.progress_percent);
+    return {
+      id: enrollment.course_id,
+      title: enrollment.title,
+      category: enrollment.category,
+      progress,
+      status:
+        progress === 100
+          ? "Selesai"
+          : progress > 0
+            ? "Sedang Berjalan"
+            : "Belum Dimulai",
+      enrolledAt: enrollment.enrolled_at,
+    };
+  });
 
   const completedCourses = historyData.filter(
     (course) => course.progress === 100
@@ -40,20 +66,28 @@ export default function StudentHistoryPage() {
     (course) => course.progress > 0 && course.progress < 100
   ).length;
 
-  const quizResults = historyData.flatMap((course) =>
-    course.quizResults.map((quiz) => ({
-      ...quiz,
-      courseTitle: course.title,
-    }))
-  );
+  const quizResults = attempts.map((attempt) => ({
+    id: attempt.id,
+    title: attempt.quiz_title,
+    courseTitle: attempt.course_title,
+    score: attempt.score,
+    passed: attempt.passed,
+    submittedAt: attempt.submitted_at,
+  }));
 
-  const averageScore =
-    quizResults.length > 0
-      ? Math.round(
-          quizResults.reduce((total, quiz) => total + quiz.score, 0) /
-            quizResults.length
-        )
-      : 0;
+  // Rata-rata memakai nilai terbaik tiap kuis.
+  const bestScoreByQuiz = new Map();
+  attempts.forEach((attempt) => {
+    const best = bestScoreByQuiz.get(attempt.quiz_id) ?? -1;
+    if (attempt.score > best) bestScoreByQuiz.set(attempt.quiz_id, attempt.score);
+  });
+  const bestScores = [...bestScoreByQuiz.values()];
+  const averageScore = bestScores.length
+    ? Math.round(
+        bestScores.reduce((total, value) => total + value, 0) /
+          bestScores.length
+      )
+    : 0;
 
   return (
     <div className="history-layout">
@@ -150,6 +184,12 @@ export default function StudentHistoryPage() {
             <span>{historyData.length} Course</span>
           </div>
 
+          {error && <p role="alert">{error}</p>}
+          {loadingData && <p>Memuat riwayat...</p>}
+          {!loadingData && !error && historyData.length === 0 && (
+            <p>Kamu belum mengikuti kursus apa pun.</p>
+          )}
+
           <div className="history-course-list">
             {historyData.map((course) => (
               <article className="history-course-card" key={course.id}>
@@ -158,10 +198,10 @@ export default function StudentHistoryPage() {
 
                   <div className="history-course-info">
                     <span className="history-category">
-                      {course.category}
+                      {course.category || "Umum"}
                     </span>
                     <h3>{course.title}</h3>
-                    <p>Instruktur: {course.instructor}</p>
+                    <p>Terdaftar sejak {formatDate(course.enrolledAt)}</p>
                   </div>
 
                   <span
@@ -188,7 +228,7 @@ export default function StudentHistoryPage() {
                 </div>
 
                 <div className="history-course-footer">
-                  <span>Aktivitas terakhir: {course.lastActivity}</span>
+                  <span>Status: {course.status}</span>
 
                   <Link to={`/student/courses/${course.id}`}>
                     {course.progress === 100
@@ -212,13 +252,19 @@ export default function StudentHistoryPage() {
           </div>
 
           <div className="history-quiz-list">
-            {quizResults.map((quiz, index) => (
-              <div className="history-quiz-row" key={index}>
+            {!loadingData && quizResults.length === 0 && (
+              <p>Belum ada kuis yang dikerjakan.</p>
+            )}
+            {quizResults.map((quiz) => (
+              <div className="history-quiz-row" key={quiz.id}>
                 <div className="history-quiz-icon">📝</div>
 
                 <div className="history-quiz-info">
                   <h3>{quiz.title}</h3>
-                  <p>{quiz.courseTitle}</p>
+                  <p>
+                    {quiz.courseTitle} · {formatDate(quiz.submittedAt)} ·{" "}
+                    {quiz.passed ? "Lulus" : "Belum lulus"}
+                  </p>
                 </div>
 
                 <div className="history-quiz-score">

@@ -1,111 +1,94 @@
-
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContext";
+import { studentApi } from "../../../services/api";
 import "./StudentDashboard.css";
 import "./StudentLearningPage.css";
-
-const courses = [
-  {
-    id: "1",
-    title: "Web Development",
-    category: "Programming",
-    materials: [
-      {
-        id: "1",
-        title: "Pengenalan Web Development",
-        type: "Video",
-        duration: "15 menit",
-        description:
-          "Mengenal konsep dasar web development, cara kerja website, serta teknologi yang digunakan untuk membangun sebuah website.",
-      },
-      {
-        id: "2",
-        title: "Dasar HTML",
-        type: "PDF",
-        duration: "20 menit",
-        description:
-          "Mempelajari struktur dokumen HTML, elemen, tag, dan atribut yang digunakan untuk membangun halaman web.",
-      },
-      {
-        id: "3",
-        title: "Styling dengan CSS",
-        type: "Video",
-        duration: "30 menit",
-        description:
-          "Mempelajari cara mengatur tampilan website menggunakan CSS, termasuk warna, ukuran, layout, dan responsive design.",
-      },
-      {
-        id: "4",
-        title: "Dasar JavaScript",
-        type: "Video",
-        duration: "35 menit",
-        description:
-          "Mengenal JavaScript sebagai bahasa pemrograman untuk menambahkan interaksi pada halaman website.",
-      },
-      {
-        id: "5",
-        title: "Membangun Website Sederhana",
-        type: "Praktik",
-        duration: "60 menit",
-        description:
-          "Menerapkan HTML, CSS, dan JavaScript untuk membuat sebuah website sederhana.",
-      },
-    ],
-  },
-  {
-    id: "2",
-    title: "Python Programming",
-    category: "Programming",
-    materials: [
-      {
-        id: "1",
-        title: "Pengenalan Python",
-        type: "Video",
-        duration: "15 menit",
-        description:
-          "Mengenal bahasa pemrograman Python, karakteristiknya, serta contoh penerapannya.",
-      },
-      {
-        id: "2",
-        title: "Variabel dan Tipe Data",
-        type: "PDF",
-        duration: "25 menit",
-        description:
-          "Mempelajari variabel, tipe data dasar, dan cara menyimpan serta mengolah data menggunakan Python.",
-      },
-      {
-        id: "3",
-        title: "Percabangan dan Perulangan",
-        type: "Video",
-        duration: "35 menit",
-        description:
-          "Memahami penggunaan if-else, for, dan while untuk mengatur alur program Python.",
-      },
-    ],
-  },
-];
 
 export default function StudentLearningPage() {
   const { courseId, materialId } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  const course = courses.find((item) => item.id === courseId);
+  const [course, setCourse] = useState(null);
+  const [completedIds, setCompletedIds] = useState([]);
+  const [lesson, setLesson] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
 
-  const [completedMaterials, setCompletedMaterials] = useState([]);
+  // Daftar materi kursus + status selesai (dimuat sekali per kursus).
+  useEffect(() => {
+    let ignore = false;
+    setCourse(null);
+
+    studentApi
+      .course(courseId)
+      .then((data) => {
+        if (ignore) return;
+        setCourse(data);
+        setCompletedIds(
+          data.modules.flatMap((module) =>
+            module.lessons
+              .filter((item) => item.is_completed)
+              .map((item) => item.id)
+          )
+        );
+      })
+      .catch((err) => {
+        if (!ignore) setError(err.message);
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, [courseId]);
+
+  // Isi materi yang sedang dibuka.
+  useEffect(() => {
+    let ignore = false;
+    setLoading(true);
+    setLesson(null);
+    setError("");
+
+    studentApi
+      .lesson(materialId)
+      .then((data) => {
+        if (!ignore) setLesson(data);
+      })
+      .catch((err) => {
+        if (!ignore) setError(err.message);
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false);
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, [materialId]);
 
   if (!course) {
     return (
       <div className="learning-not-found">
-        <h2>Course tidak ditemukan</h2>
-        <Link to="/dashboard">Kembali ke Dashboard</Link>
+        {error ? (
+          <>
+            <h2>Course tidak ditemukan</h2>
+            <p>{error}</p>
+            <Link to="/dashboard">Kembali ke Dashboard</Link>
+          </>
+        ) : (
+          <p>Memuat course...</p>
+        )}
       </div>
     );
   }
 
-  const currentIndex = course.materials.findIndex(
-    (item) => item.id === materialId
+  const materials = course.modules.flatMap((module) =>
+    module.lessons.map((item) => ({ ...item, moduleTitle: module.title }))
+  );
+  const currentIndex = materials.findIndex(
+    (item) => String(item.id) === materialId
   );
 
   if (currentIndex === -1) {
@@ -119,31 +102,33 @@ export default function StudentLearningPage() {
     );
   }
 
-  const currentMaterial = course.materials[currentIndex];
-  const isCompleted = completedMaterials.includes(currentMaterial.id);
+  const currentMaterial = materials[currentIndex];
+  const isCompleted = completedIds.includes(currentMaterial.id);
+  const completedCount = completedIds.length;
+  const progress = materials.length
+    ? Math.round((completedCount / materials.length) * 100)
+    : 0;
 
-  const completedCount = completedMaterials.length;
-  const progress = Math.round(
-    (completedCount / course.materials.length) * 100
-  );
-
-  function handleComplete() {
-    if (!isCompleted) {
-      setCompletedMaterials((previous) => [
-        ...previous,
-        currentMaterial.id,
-      ]);
+  async function handleComplete() {
+    if (isCompleted || saving) return;
+    setSaving(true);
+    setError("");
+    try {
+      await studentApi.completeLesson(currentMaterial.id);
+      setCompletedIds((previous) => [...previous, currentMaterial.id]);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
     }
   }
 
   function openMaterial(material) {
-    navigate(
-      `/student/courses/${course.id}/learn/${material.id}`
-    );
+    navigate(`/student/courses/${course.id}/learn/${material.id}`);
   }
 
-  const previousMaterial = course.materials[currentIndex - 1];
-  const nextMaterial = course.materials[currentIndex + 1];
+  const previousMaterial = materials[currentIndex - 1];
+  const nextMaterial = materials[currentIndex + 1];
 
   return (
     <div className="student-dashboard learning-page">
@@ -159,18 +144,12 @@ export default function StudentLearningPage() {
             Dashboard
           </Link>
 
-          <Link
-            to="/dashboard#my-courses"
-            className="sidebar-link"
-          >
+          <Link to="/dashboard#my-courses" className="sidebar-link">
             <span>▤</span>
             Kursus Saya
           </Link>
 
-          <Link
-            to="/dashboard#explore-courses"
-            className="sidebar-link"
-          >
+          <Link to="/dashboard#course-catalog" className="sidebar-link">
             <span>⌕</span>
             Jelajahi Course
           </Link>
@@ -197,7 +176,7 @@ export default function StudentLearningPage() {
               ← Kembali ke Detail Course
             </Link>
             <h1>{course.title}</h1>
-            <p>{course.category} · Materi Pembelajaran</p>
+            <p>{course.category || "Umum"} · Materi Pembelajaran</p>
           </div>
 
           <div className="learning-progress-summary">
@@ -215,58 +194,43 @@ export default function StudentLearningPage() {
             <div className="learning-material-heading">
               <div>
                 <span className="learning-material-type">
-                  {currentMaterial.type}
+                  {currentMaterial.moduleTitle}
                 </span>
                 <h2>{currentMaterial.title}</h2>
-                <p>{currentMaterial.duration}</p>
               </div>
 
               {isCompleted && (
-                <span className="learning-completed-badge">
-                  ✓ Selesai
-                </span>
+                <span className="learning-completed-badge">✓ Selesai</span>
               )}
             </div>
 
-            <div className="learning-viewer">
-              {currentMaterial.type === "Video" && (
-                <div className="learning-placeholder">
-                  <div className="learning-play-icon">▶</div>
-                  <h3>Video Pembelajaran</h3>
-                  <p>
-                    Video materi akan ditampilkan di area ini setelah
-                    file atau URL video tersedia.
-                  </p>
-                </div>
-              )}
-
-              {currentMaterial.type === "PDF" && (
-                <div className="learning-placeholder">
-                  <div className="learning-file-icon">PDF</div>
-                  <h3>Dokumen Pembelajaran</h3>
-                  <p>
-                    Dokumen PDF akan ditampilkan di area ini setelah
-                    file materi diunggah oleh admin.
-                  </p>
-                </div>
-              )}
-
-              {currentMaterial.type === "Praktik" && (
-                <div className="learning-placeholder">
-                  <div className="learning-file-icon">⌨</div>
-                  <h3>Praktik Pembelajaran</h3>
-                  <p>
-                    Instruksi dan tugas praktik akan ditampilkan di
-                    area ini.
-                  </p>
-                </div>
-              )}
-            </div>
+            {error && <p role="alert">{error}</p>}
 
             <div className="learning-description">
-              <h3>Deskripsi Materi</h3>
-              <p>{currentMaterial.description}</p>
+              <h3>Isi Materi</h3>
+              {loading ? (
+                <p>Memuat materi...</p>
+              ) : (
+                <div style={{ whiteSpace: "pre-wrap" }}>
+                  {lesson?.content || "Materi ini belum memiliki isi."}
+                </div>
+              )}
             </div>
+
+            {lesson && lesson.quizzes.length > 0 && (
+              <div className="learning-description">
+                <h3>Kuis untuk Materi Ini</h3>
+                {lesson.quizzes.map((quiz) => (
+                  <p key={quiz.id}>
+                    <Link
+                      to={`/student/courses/${course.id}/quiz/${quiz.id}`}
+                    >
+                      📝 {quiz.title} →
+                    </Link>
+                  </p>
+                ))}
+              </div>
+            )}
 
             <div className="learning-actions">
               {previousMaterial ? (
@@ -283,10 +247,21 @@ export default function StudentLearningPage() {
               <button
                 className="learning-complete-button"
                 onClick={handleComplete}
-                disabled={isCompleted}
+                disabled={isCompleted || saving}
               >
-                {isCompleted ? "✓ Sudah Selesai" : "Tandai Selesai"}
+                {isCompleted
+                  ? "✓ Sudah Selesai"
+                  : saving
+                    ? "Menyimpan..."
+                    : "Tandai Selesai"}
               </button>
+
+              <Link
+                to={`/student/courses/${course.id}/ai?lesson=${currentMaterial.id}`}
+                className="learning-secondary-button"
+              >
+                ✦ Tanya PathAI
+              </Link>
 
               {nextMaterial ? (
                 <button
@@ -310,13 +285,13 @@ export default function StudentLearningPage() {
             <div className="learning-list-heading">
               <h3>Daftar Materi</h3>
               <span>
-                {completedCount}/{course.materials.length} selesai
+                {completedCount}/{materials.length} selesai
               </span>
             </div>
 
             <div className="learning-material-list">
-              {course.materials.map((material, index) => {
-                const completed = completedMaterials.includes(material.id);
+              {materials.map((material, index) => {
+                const completed = completedIds.includes(material.id);
                 const active = material.id === currentMaterial.id;
 
                 return (
@@ -333,9 +308,7 @@ export default function StudentLearningPage() {
 
                     <span className="learning-material-info">
                       <strong>{material.title}</strong>
-                      <small>
-                        {material.type} · {material.duration}
-                      </small>
+                      <small>{material.moduleTitle}</small>
                     </span>
                   </button>
                 );

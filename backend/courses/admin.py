@@ -15,9 +15,9 @@ class LessonInline(admin.TabularInline):
 
 @admin.register(Course)
 class CourseAdmin(admin.ModelAdmin):
-    list_display = ("title", "status", "created_at")
-    list_filter = ("status",)
-    search_fields = ("title",)
+    list_display = ("title", "category", "status", "created_at")
+    list_filter = ("status", "category")
+    search_fields = ("title", "category")
     inlines = [ModuleInline]
 
 

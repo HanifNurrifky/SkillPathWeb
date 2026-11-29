@@ -34,7 +34,7 @@ export default function Login() {
       await login(form.username, form.password);
 
       // Login berhasil, kembali ke halaman utama
-      navigate("/");
+      navigate("/dashboard");
     } catch (err) {
       setError(err.message);
     } finally {

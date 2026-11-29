@@ -1,4 +1,5 @@
 from django.db import transaction
+from django.db.models import Count
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
@@ -86,13 +87,15 @@ class LessonCompletionView(APIView):
 class AdminCourseListView(ListCreateAPIView):
     permission_classes = [IsAuthenticated, IsAdminRole]
     serializer_class = AdminCourseSerializer
-    queryset = Course.objects.all()
+    queryset = Course.objects.annotate(students_count=Count("enrollments", distinct=True))
 
 
 class AdminCourseDetailView(RetrieveUpdateAPIView):
     permission_classes = [IsAuthenticated, IsAdminRole]
     serializer_class = AdminCourseDetailSerializer
-    queryset = Course.objects.prefetch_related("modules__lessons")
+    queryset = Course.objects.annotate(
+        students_count=Count("enrollments", distinct=True)
+    ).prefetch_related("modules__lessons")
 
 
 class AdminModuleViewSet(ModelViewSet):

@@ -10,6 +10,7 @@ class Course(models.Model):
 
     title = models.CharField(max_length=200)
     description = models.TextField(blank=True)
+    category = models.CharField(max_length=100, blank=True)
     status = models.CharField(
         max_length=10,
         choices=Status.choices,

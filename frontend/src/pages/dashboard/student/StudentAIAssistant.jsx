@@ -1,184 +1,230 @@
-import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContext";
+import { aiApi, studentApi } from "../../../services/api";
 import "./StudentAIAssistant.css";
 
-const courseData = {
-  1: {
-    title: "Web Development",
-    category: "Programming",
-    description: "Pelajari dasar pengembangan website.",
-    materials: [
-      "Pengenalan Web Development",
-      "Dasar HTML",
-      "Styling dengan CSS",
-      "Dasar JavaScript",
-      "Membangun Website Sederhana",
-    ],
-    suggestions: [
-      "Apa perbedaan HTML dan CSS?",
-      "Apa fungsi JavaScript dalam website?",
-      "Jelaskan konsep CSS Flexbox.",
-    ],
-  },
-  2: {
-    title: "Python Programming",
-    category: "Programming",
-    description: "Pelajari dasar pemrograman menggunakan Python.",
-    materials: [
-      "Pengenalan Python",
-      "Variabel dan Tipe Data",
-      "Percabangan dan Perulangan",
-    ],
-    suggestions: [
-      "Apa perbedaan list dan tuple?",
-      "Bagaimana cara kerja perulangan for?",
-      "Apa fungsi dictionary dalam Python?",
-    ],
-  },
-};
-
-function getSimulatedResponse(message, courseTitle) {
-  const question = message.toLowerCase();
-
-  if (courseTitle === "Web Development") {
-    if (question.includes("html") && question.includes("css")) {
-      return "HTML dan CSS memiliki fungsi yang berbeda dalam pengembangan website. HTML digunakan untuk membentuk struktur dan konten halaman, sedangkan CSS digunakan untuk mengatur tampilan seperti warna, ukuran, jarak, dan tata letak. Contohnya, HTML membuat sebuah judul, sedangkan CSS mengatur warna dan ukuran judul tersebut.";
-    }
-
-    if (question.includes("javascript")) {
-      return "JavaScript digunakan untuk menambahkan interaktivitas pada website. Dengan JavaScript, kita dapat membuat menu interaktif, memvalidasi formulir, memperbarui konten halaman, dan menangani interaksi pengguna melalui DOM (Document Object Model).";
-    }
-
-    if (question.includes("flexbox")) {
-      return "CSS Flexbox adalah sistem tata letak yang membantu mengatur posisi elemen dalam satu dimensi, yaitu secara horizontal (row) atau vertikal (column). Properti yang sering digunakan antara lain display: flex, justify-content, align-items, dan flex-direction.";
-    }
-
-    if (
-      question.includes("website") ||
-      question.includes("web") ||
-      question.includes("html") ||
-      question.includes("css") ||
-      question.includes("dom") ||
-      question.includes("frontend") ||
-      question.includes("backend")
-    ) {
-      return "Pertanyaanmu berkaitan dengan Web Development. Untuk memahami topik ini, kita perlu melihat bagaimana struktur HTML, tampilan CSS, dan interaksi JavaScript saling bekerja dalam sebuah website. Coba sebutkan bagian yang ingin kamu pelajari lebih dalam agar saya bisa menjelaskannya secara bertahap.";
-    }
-  }
-
-  if (courseTitle === "Python Programming") {
-    if (question.includes("list") && question.includes("tuple")) {
-      return "List dan tuple merupakan struktur data untuk menyimpan sekumpulan nilai. Perbedaan utamanya adalah list bersifat mutable (dapat diubah setelah dibuat), sedangkan tuple bersifat immutable (tidak dapat diubah setelah dibuat). Contoh list: data = [1, 2, 3]. Contoh tuple: data = (1, 2, 3).";
-    }
-
-    if (question.includes("for")) {
-      return "Perulangan for digunakan untuk menjalankan blok kode pada setiap elemen dari suatu iterable, misalnya list, tuple, atau range. Contoh: for angka in range(5): print(angka). Kode tersebut akan menampilkan angka 0 sampai 4.";
-    }
-
-    if (question.includes("dictionary")) {
-      return "Dictionary adalah struktur data Python yang menyimpan pasangan key dan value. Contohnya: mahasiswa = {'nama': 'Andi', 'umur': 20}. Kita dapat mengambil nilai menggunakan key, misalnya mahasiswa['nama'].";
-    }
-
-    if (
-      question.includes("python") ||
-      question.includes("list") ||
-      question.includes("tuple") ||
-      question.includes("variabel") ||
-      question.includes("perulangan") ||
-      question.includes("dictionary") ||
-      question.includes("fungsi") ||
-      question.includes("loop")
-    ) {
-      return "Pertanyaanmu berkaitan dengan Python Programming. Materi course ini membahas dasar Python, variabel, tipe data, struktur data, percabangan, dan perulangan. Coba arahkan pertanyaanmu pada salah satu topik tersebut agar saya dapat membantu menjelaskannya.";
-    }
-  }
-
-  return `Maaf, saya hanya dapat membantu menjawab pertanyaan yang berkaitan dengan materi course ${courseTitle}. Silakan tanyakan sesuatu seputar materi yang tersedia pada course ini.`;
-}
+const HISTORY_LIMIT = 8;
 
 export default function StudentAIAssistant() {
   const { courseId } = useParams();
+  const [searchParams] = useSearchParams();
   const { user } = useAuth();
 
-  const course = courseData[courseId];
+  const [course, setCourse] = useState(null);
+  const [loadingCourse, setLoadingCourse] = useState(true);
+  const [loadError, setLoadError] = useState("");
 
+  const [activeLessonId, setActiveLessonId] = useState(null);
   const [conversations, setConversations] = useState([]);
   const [activeChatId, setActiveChatId] = useState(null);
   const [input, setInput] = useState("");
+  const [sending, setSending] = useState(false);
+  const [chatError, setChatError] = useState("");
+
+  // Muat course, lalu riwayat percakapan tersimpan (kosong bila PATHAI_SAVE_HISTORY=0).
+  useEffect(() => {
+    let ignore = false;
+    setLoadingCourse(true);
+
+    studentApi
+      .course(courseId)
+      .then(async (data) => {
+        if (ignore) return;
+        const lessons = data.modules.flatMap((module) => module.lessons);
+        setCourse(data);
+
+        const requested = Number(searchParams.get("lesson"));
+        const initial =
+          lessons.find((lesson) => lesson.id === requested) || lessons[0];
+        setActiveLessonId(initial ? initial.id : null);
+
+        try {
+          const saved = await aiApi.conversations();
+          if (ignore) return;
+          const lessonIds = new Set(lessons.map((lesson) => lesson.id));
+          setConversations(
+            saved
+              .filter((item) => lessonIds.has(item.lesson))
+              .map((item) => ({
+                id: `server-${item.id}`,
+                serverId: item.id,
+                lessonId: item.lesson,
+                title: item.title || `Percakapan ${item.id}`,
+                messages: [],
+                loaded: false,
+              }))
+          );
+        } catch {
+          // Riwayat opsional; abaikan bila gagal dimuat.
+        }
+      })
+      .catch((err) => {
+        if (!ignore) setLoadError(err.message);
+      })
+      .finally(() => {
+        if (!ignore) setLoadingCourse(false);
+      });
+
+    return () => {
+      ignore = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [courseId]);
+
+  const lessons = course
+    ? course.modules.flatMap((module) => module.lessons)
+    : [];
+  const activeLesson = lessons.find((lesson) => lesson.id === activeLessonId);
 
   const activeConversation = conversations.find(
-  (conversation) => conversation.id === activeChatId
+    (conversation) => conversation.id === activeChatId
   );
-
   const messages = activeConversation?.messages || [];
+
+  const suggestions = activeLesson
+    ? [
+        `Jelaskan ringkasan materi "${activeLesson.title}".`,
+        "Berikan contoh sederhana dari materi ini.",
+        "Apa poin terpenting yang perlu saya ingat?",
+      ]
+    : [];
+
+  if (loadingCourse) {
+    return (
+      <div className="ai-not-found">
+        <p>Memuat course...</p>
+      </div>
+    );
+  }
 
   if (!course) {
     return (
       <div className="ai-not-found">
         <h2>Course tidak ditemukan</h2>
-        <p>Course yang ingin kamu akses tidak tersedia.</p>
+        <p>{loadError || "Course yang ingin kamu akses tidak tersedia."}</p>
         <Link to="/dashboard">Kembali ke Dashboard</Link>
       </div>
     );
   }
 
-  const handleSendMessage = (text = input) => {
+  async function handleSendMessage(text = input) {
     const message = text.trim();
-
-    if (!message) return;
+    if (!message || sending || activeLessonId === null) return;
 
     const userMessage = {
-        id: Date.now(),
-        role: "user",
-        content: message,
+      id: `user-${Date.now()}`,
+      role: "user",
+      content: message,
     };
 
-    const aiMessage = {
-        id: Date.now() + 1,
-        role: "assistant",
-        content: getSimulatedResponse(message, course.title),
-    };
+    // Konteks percakapan sebelumnya (dipakai server bila riwayat tidak disimpan).
+    const history = (activeConversation?.messages || [])
+      .slice(-HISTORY_LIMIT)
+      .map(({ role, content }) => ({ role, content }));
 
-    if (activeChatId) {
-        setConversations((previous) =>
+    let chatId = activeChatId;
+    if (activeConversation) {
+      setConversations((previous) =>
         previous.map((conversation) =>
-            conversation.id === activeChatId
+          conversation.id === chatId
             ? {
                 ...conversation,
-                messages: [
-                    ...conversation.messages,
-                    userMessage,
-                    aiMessage,
-                ],
-                }
+                messages: [...conversation.messages, userMessage],
+              }
             : conversation
         )
-        );
+      );
     } else {
-        const newConversation = {
-        id: Date.now(),
-        title:
-            message.length > 35
-            ? message.substring(0, 35) + "..."
-            : message,
-        messages: [userMessage, aiMessage],
-        };
-
-        setConversations((previous) => [
-        newConversation,
+      chatId = `local-${Date.now()}`;
+      setConversations((previous) => [
+        {
+          id: chatId,
+          serverId: null,
+          lessonId: activeLessonId,
+          title: message.length > 35 ? message.substring(0, 35) + "..." : message,
+          messages: [userMessage],
+          loaded: true,
+        },
         ...previous,
-        ]);
-
-        setActiveChatId(newConversation.id);
+      ]);
+      setActiveChatId(chatId);
     }
 
     setInput("");
-  };
+    setChatError("");
+    setSending(true);
+
+    try {
+      const payload = { lesson_id: activeLessonId, message, history };
+      if (activeConversation?.serverId) {
+        payload.conversation_id = activeConversation.serverId;
+      }
+      const data = await aiApi.chat(payload);
+
+      const aiMessage = {
+        id: `ai-${Date.now()}`,
+        role: "assistant",
+        content: data.answer,
+      };
+      setConversations((previous) =>
+        previous.map((conversation) =>
+          conversation.id === chatId
+            ? {
+                ...conversation,
+                serverId: data.conversation_id ?? conversation.serverId,
+                messages: [...conversation.messages, aiMessage],
+              }
+            : conversation
+        )
+      );
+    } catch (err) {
+      setChatError(err.message);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function handleOpenConversation(conversation) {
+    setActiveChatId(conversation.id);
+    setActiveLessonId(conversation.lessonId);
+    setChatError("");
+
+    if (conversation.loaded) return;
+    try {
+      const detail = await aiApi.conversation(conversation.serverId);
+      setConversations((previous) =>
+        previous.map((item) =>
+          item.id === conversation.id
+            ? {
+                ...item,
+                loaded: true,
+                messages: detail.messages.map((message) => ({
+                  id: `server-message-${message.id}`,
+                  role: message.sender === "user" ? "user" : "assistant",
+                  content: message.content,
+                })),
+              }
+            : item
+        )
+      );
+    } catch (err) {
+      setChatError(err.message);
+    }
+  }
+
+  function handleSelectLesson(lessonId) {
+    if (lessonId === activeLessonId) return;
+    // Percakapan terikat pada satu materi, jadi ganti materi = percakapan baru.
+    setActiveLessonId(lessonId);
+    setActiveChatId(null);
+    setChatError("");
+  }
 
   const handleNewChat = () => {
     setActiveChatId(null);
     setInput("");
+    setChatError("");
   };
 
   const handleKeyDown = (event) => {
@@ -222,7 +268,7 @@ export default function StudentAIAssistant() {
             <div className="ai-course-icon">📚</div>
             <div>
               <h3>{course.title}</h3>
-              <p>{course.category}</p>
+              <p>{course.category || "Umum"}</p>
             </div>
           </div>
         </div>
@@ -243,7 +289,7 @@ export default function StudentAIAssistant() {
                     className={`ai-history-item ${
                         activeChatId === conversation.id ? "active" : ""
                     }`}
-                    onClick={() => setActiveChatId(conversation.id)}
+                    onClick={() => handleOpenConversation(conversation)}
                     title={conversation.title}
                     >
                     <span>💬</span>
@@ -261,12 +307,24 @@ export default function StudentAIAssistant() {
           </div>
 
           <div className="ai-material-list">
-            {course.materials.map((material, index) => (
-              <div className="ai-material-item" key={index}>
-                <span className="ai-material-number">
-                  {index + 1}
-                </span>
-                <span>{material}</span>
+            {lessons.map((lesson, index) => (
+              <div
+                className="ai-material-item"
+                key={lesson.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => handleSelectLesson(lesson.id)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") handleSelectLesson(lesson.id);
+                }}
+                style={{
+                  cursor: "pointer",
+                  fontWeight: lesson.id === activeLessonId ? 700 : undefined,
+                }}
+                title="Pilih materi yang ingin ditanyakan"
+              >
+                <span className="ai-material-number">{index + 1}</span>
+                <span>{lesson.title}</span>
               </div>
             ))}
           </div>
@@ -293,7 +351,7 @@ export default function StudentAIAssistant() {
             <div>
               <h1>AI Learning Assistant</h1>
               <p>
-                Asisten belajar untuk {course.title}
+                Asisten belajar untuk {course.title}{activeLesson ? ` · ${activeLesson.title}` : ""}
               </p>
             </div>
           </div>
@@ -332,7 +390,7 @@ export default function StudentAIAssistant() {
                 </span>
 
                 <div className="ai-suggestion-grid">
-                  {course.suggestions.map((suggestion, index) => (
+                  {suggestions.map((suggestion, index) => (
                     <button
                       key={index}
                       className="ai-suggestion-card"
@@ -365,9 +423,12 @@ export default function StudentAIAssistant() {
                     <span className="ai-message-sender">
                       {message.role === "user"
                         ? "Kamu"
-                        : "SkillPath AI"}
+                        : "PathAI"}
                     </span>
-                    <div className="ai-message-bubble">
+                    <div
+                      className="ai-message-bubble"
+                      style={{ whiteSpace: "pre-wrap" }}
+                    >
                       {message.content}
                     </div>
                   </div>
@@ -381,6 +442,13 @@ export default function StudentAIAssistant() {
               ))}
             </div>
           )}
+
+          {sending && <p className="ai-history-empty">PathAI sedang menjawab...</p>}
+          {chatError && (
+            <p className="ai-history-empty" role="alert">
+              {chatError}
+            </p>
+          )}
         </div>
 
         <footer className="ai-input-section">
@@ -389,14 +457,15 @@ export default function StudentAIAssistant() {
               value={input}
               onChange={(event) => setInput(event.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder={`Tanyakan sesuatu tentang ${course.title}...`}
+              placeholder={`Tanyakan sesuatu tentang ${activeLesson?.title || course.title}...`}
               rows={1}
+              maxLength={1000}
             />
 
             <button
               className="ai-send-button"
               onClick={() => handleSendMessage()}
-              disabled={!input.trim()}
+              disabled={!input.trim() || sending || activeLessonId === null}
               aria-label="Kirim pesan"
             >
               ↑

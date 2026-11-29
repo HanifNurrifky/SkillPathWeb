@@ -1,77 +1,53 @@
-
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContext";
+import { catalogApi, studentApi } from "../../../services/api";
 import "./StudentDashboard.css";
-
-const initialCourses = [
-  {
-    id: 1,
-    title: "Web Development",
-    category: "Programming",
-    instructor: "Admin SkillPath",
-    description:
-      "Pelajari dasar pengembangan website menggunakan HTML, CSS, dan JavaScript.",
-    level: "Pemula",
-    duration: "8 Minggu",
-    progress: 65,
-    enrolled: true,
-  },
-  {
-    id: 2,
-    title: "Python Programming",
-    category: "Programming",
-    instructor: "Admin SkillPath",
-    description:
-      "Pelajari dasar pemrograman Python hingga penerapan dalam berbagai kasus.",
-    level: "Pemula",
-    duration: "6 Minggu",
-    progress: 30,
-    enrolled: true,
-  },
-  {
-    id: 3,
-    title: "UI/UX Design",
-    category: "Design",
-    instructor: "Admin SkillPath",
-    description:
-      "Pelajari prinsip desain antarmuka dan pengalaman pengguna.",
-    level: "Menengah",
-    duration: "5 Minggu",
-    progress: 0,
-    enrolled: false,
-  },
-  {
-    id: 4,
-    title: "Database Management",
-    category: "Database",
-    instructor: "Admin SkillPath",
-    description:
-      "Pelajari perancangan database, SQL, dan pengelolaan data.",
-    level: "Pemula",
-    duration: "7 Minggu",
-    progress: 0,
-    enrolled: false,
-  },
-  {
-    id: 5,
-    title: "Java Programming",
-    category: "Programming",
-    instructor: "Admin SkillPath",
-    description:
-      "Pelajari pemrograman Java dan konsep Object-Oriented Programming.",
-    level: "Menengah",
-    duration: "8 Minggu",
-    progress: 0,
-    enrolled: false,
-  },
-];
 
 export default function StudentDashboard() {
   const { user, logout } = useAuth();
-  const [courses, setCourses] = useState(initialCourses);
+  const [courses, setCourses] = useState([]);
+  const [loadingData, setLoadingData] = useState(true);
+  const [error, setError] = useState("");
+  const [enrollingId, setEnrollingId] = useState(null);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("Semua");
+
+  useEffect(() => {
+    let ignore = false;
+
+    Promise.all([catalogApi.list(), studentApi.enrollments()])
+      .then(([catalog, enrollments]) => {
+        if (ignore) return;
+        const enrollmentByCourse = new Map(
+          enrollments.map((item) => [item.course_id, item])
+        );
+        setCourses(
+          catalog.map((course) => {
+            const enrollment = enrollmentByCourse.get(course.id);
+            return {
+              ...course,
+              enrolled: Boolean(enrollment),
+              progress: enrollment ? Math.round(enrollment.progress_percent) : 0,
+            };
+          })
+        );
+      })
+      .catch((err) => {
+        if (!ignore) setError(err.message);
+      })
+      .finally(() => {
+        if (!ignore) setLoadingData(false);
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  const categories = [
+    ...new Set(courses.map((course) => course.category).filter(Boolean)),
+  ].sort();
 
   const myCourses = courses.filter((course) => course.enrolled);
 
@@ -95,20 +71,29 @@ export default function StudentDashboard() {
     return matchesSearch && matchesCategory;
   });
 
-  function handleEnroll(courseId) {
+  async function handleEnroll(courseId) {
     const confirmed = window.confirm(
       "Apakah Anda yakin ingin mendaftar ke course ini?"
     );
 
-    if (!confirmed) return;
+    if (!confirmed || enrollingId !== null) return;
 
-    setCourses((currentCourses) =>
-      currentCourses.map((course) =>
-        course.id === courseId
-          ? { ...course, enrolled: true }
-          : course
-      )
-    );
+    setEnrollingId(courseId);
+    setError("");
+    try {
+      await catalogApi.enroll(courseId);
+      setCourses((currentCourses) =>
+        currentCourses.map((course) =>
+          course.id === courseId
+            ? { ...course, enrolled: true, progress: 0 }
+            : course
+        )
+      );
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setEnrollingId(null);
+    }
   }
 
   async function handleLogout() {
@@ -187,6 +172,9 @@ export default function StudentDashboard() {
           </div>
         </header>
 
+        {error && <p className="student-empty-message" role="alert">{error}</p>}
+        {loadingData && <p className="student-empty-message">Memuat course...</p>}
+
         {/* WELCOME */}
         <section className="student-welcome">
           <div>
@@ -257,10 +245,7 @@ export default function StudentDashboard() {
                 <article className="student-course-card" key={course.id}>
                   <div className="student-course-card-top">
                     <span className="student-course-category">
-                      {course.category}
-                    </span>
-                    <span className="student-course-level">
-                      {course.level}
+                      {course.category || "Umum"}
                     </span>
                   </div>
 
@@ -268,11 +253,6 @@ export default function StudentDashboard() {
                   <p className="student-course-description">
                     {course.description}
                   </p>
-
-                  <div className="student-course-meta">
-                    <span>👨‍🏫 {course.instructor}</span>
-                    <span>🕒 {course.duration}</span>
-                  </div>
 
                   <div className="student-progress-heading">
                     <span>Progress Pembelajaran</span>
@@ -295,9 +275,11 @@ export default function StudentDashboard() {
                 </article>
               ))
             ) : (
-              <p className="student-empty-message">
-                Kamu belum mengikuti kursus apa pun.
-              </p>
+              !loadingData && (
+                <p className="student-empty-message">
+                  Kamu belum mengikuti kursus apa pun.
+                </p>
+              )
             )}
           </div>
         </section>
@@ -332,9 +314,11 @@ export default function StudentDashboard() {
               }
             >
               <option value="Semua">Semua Kategori</option>
-              <option value="Programming">Programming</option>
-              <option value="Design">Design</option>
-              <option value="Database">Database</option>
+              {categories.map((category) => (
+                <option key={category} value={category}>
+                  {category}
+                </option>
+              ))}
             </select>
           </div>
 
@@ -344,10 +328,7 @@ export default function StudentDashboard() {
                 <article className="student-course-card" key={course.id}>
                   <div className="student-course-card-top">
                     <span className="student-course-category">
-                      {course.category}
-                    </span>
-                    <span className="student-course-level">
-                      {course.level}
+                      {course.category || "Umum"}
                     </span>
                   </div>
 
@@ -356,23 +337,21 @@ export default function StudentDashboard() {
                     {course.description}
                   </p>
 
-                  <div className="student-course-meta">
-                    <span>👨‍🏫 {course.instructor}</span>
-                    <span>🕒 {course.duration}</span>
-                  </div>
-
                   <button
                     className="student-enroll-button"
+                    disabled={enrollingId !== null}
                     onClick={() => handleEnroll(course.id)}
                   >
-                    Daftar Course
+                    {enrollingId === course.id ? "Mendaftar..." : "Daftar Course"}
                   </button>
                 </article>
               ))
             ) : (
-              <p className="student-empty-message">
-                Tidak ada course yang sesuai dengan pencarian.
-              </p>
+              !loadingData && (
+                <p className="student-empty-message">
+                  Tidak ada course yang sesuai dengan pencarian.
+                </p>
+              )
             )}
           </div>
         </section>
