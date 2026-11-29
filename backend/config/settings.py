@@ -70,8 +70,15 @@ if os.environ.get("DB_ENGINE") == "sqlite":
     }
 elif os.environ.get("DATABASE_URL"):
     DATABASES = {
-        "default": dj_database_url.parse(os.environ["DATABASE_URL"]),
+        "default": dj_database_url.parse(
+            os.environ["DATABASE_URL"],
+            conn_max_age=0,    # serverless: biar pooler Supabase yang mengatur koneksi
+            ssl_require=True,  # Supabase mewajibkan SSL
+        ),
     }
+    # Transaction pooler tidak mendukung prepared statement dan server-side cursor.
+    DATABASES["default"]["DISABLE_SERVER_SIDE_CURSORS"] = True
+    DATABASES["default"].setdefault("OPTIONS", {})["prepare_threshold"] = None
 else:
     DATABASES = {
         "default": {
@@ -100,6 +107,14 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"   # agar CSS Django admin ikut terdeploy
+
+# Admin Django di balik HTTPS Vercel
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+CSRF_TRUSTED_ORIGINS = [
+    o for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",") if o
+]
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # REST API: autentikasi dengan token (cocok untuk React yang berjalan di port terpisah)
