@@ -1,10 +1,10 @@
-from rest_framework.generics import ListAPIView, RetrieveAPIView
+from rest_framework.generics import ListAPIView, RetrieveAPIView, ListCreateAPIView, RetrieveUpdateAPIView
 from rest_framework.permissions import AllowAny, IsAuthenticated
 
-from accounts.permissions import IsStudentRole
+from accounts.permissions import IsStudentRole, IsAdminRole
 
 from .models import Course, Lesson
-from .serializers import CourseDetailSerializer, CourseListSerializer, LessonDetailSerializer
+from .serializers import CourseDetailSerializer, CourseListSerializer, LessonDetailSerializer, AdminCourseSerializer
 
 from django.db import transaction
 from django.shortcuts import get_object_or_404
@@ -70,3 +70,14 @@ class LessonCompletionView(APIView):
             "is_completed": progress.is_completed,
             "completed_at": progress.completed_at,
         })
+
+class AdminCourseListView(ListCreateAPIView):
+    permission_classes = [IsAuthenticated, IsAdminRole]
+    serializer_class = AdminCourseSerializer
+    queryset = Course.objects.all()
+
+
+class AdminCourseDetailView(RetrieveUpdateAPIView):
+    permission_classes = [IsAuthenticated, IsAdminRole]
+    serializer_class = AdminCourseSerializer
+    queryset = Course.objects.all()

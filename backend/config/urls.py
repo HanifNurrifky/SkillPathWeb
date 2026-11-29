@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.urls import include, path
 
-from courses.views import LessonCompletionView, LessonDetailView
+from courses.views import LessonCompletionView, LessonDetailView, AdminCourseListView, AdminCourseDetailView
 
 from learning.views import MyEnrollmentsView
 from learning.quiz_views import QuizAttemptsView, QuizDetailView
@@ -15,4 +15,6 @@ urlpatterns = [
     path("api/me/enrollments/", MyEnrollmentsView.as_view(), name="my-enrollments"),
     path("api/quizzes/<int:pk>/", QuizDetailView.as_view(), name="quiz-detail"),
     path("api/quizzes/<int:pk>/attempts/", QuizAttemptsView.as_view(), name="quiz-attempts"),
+    path("api/admin/courses/", AdminCourseListView.as_view(), name="admin-course-list"),
+    path("api/admin/courses/<int:pk>/", AdminCourseDetailView.as_view(), name="admin-course-detail"),
 ]
