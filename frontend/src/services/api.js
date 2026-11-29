@@ -16,7 +16,7 @@ export function clearToken() {
   localStorage.removeItem(TOKEN_KEY);
 }
 
-// Fungsi dasar: menambahkan header token dan mengubah error menjadi pesan yang bisa ditampilkan.
+// Menambahkan header token dan mengubah error menjadi pesan yang bisa ditampilkan.
 async function request(path, { method = "GET", body } = {}) {
   const headers = { "Content-Type": "application/json" };
   const token = getToken();
@@ -54,4 +54,37 @@ export const authApi = {
   login: (payload) => request("/auth/login/", { method: "POST", body: payload }),
   logout: () => request("/auth/logout/", { method: "POST" }),
   me: () => request("/auth/me/"),
+};
+
+export const adminCoursesApi = {
+  list: () => request("/admin/courses/"),
+  get: (id) => request(`/admin/courses/${id}/`),
+  create: (course) =>
+    request("/admin/courses/", { method: "POST", body: course }),
+  update: (id, changes) =>
+    request(`/admin/courses/${id}/`, { method: "PATCH", body: changes }),
+};
+
+export const adminCourseContentApi = {
+  saveModule: (courseId, moduleId, body) => {
+    const base = `/admin/courses/${courseId}/modules/`;
+    return moduleId === null
+      ? request(base, { method: "POST", body })
+      : request(`${base}${moduleId}/`, { method: "PATCH", body });
+  },
+
+  saveLesson: (moduleId, lessonId, body) => {
+    const base = `/admin/modules/${moduleId}/lessons/`;
+    return lessonId === null
+      ? request(base, { method: "POST", body })
+      : request(`${base}${lessonId}/`, { method: "PATCH", body });
+  },
+};
+
+export const adminQuizApi = {
+  list: (lessonId) => request(`/admin/lessons/${lessonId}/quizzes/`),
+  create: (path, body) => request(path, { method: "POST", body }),
+  update: (path, id, body) =>
+    request(`${path}${id}/`, { method: "PATCH", body }),
+  remove: (path, id) => request(`${path}${id}/`, { method: "DELETE" }),
 };

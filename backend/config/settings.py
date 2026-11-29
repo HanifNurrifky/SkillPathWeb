@@ -1,9 +1,6 @@
-"""
-Django settings untuk SkillPath.
-Semua nilai rahasia dibaca dari file .env (lihat .env.example).
-"""
 import os
 from pathlib import Path
+import dj_database_url
 
 from dotenv import load_dotenv
 
@@ -70,6 +67,10 @@ if os.environ.get("DB_ENGINE") == "sqlite":
             "ENGINE": "django.db.backends.sqlite3",
             "NAME": BASE_DIR / "db.sqlite3",
         }
+    }
+elif os.environ.get("DATABASE_URL"):
+    DATABASES = {
+        "default": dj_database_url.parse(os.environ["DATABASE_URL"]),
     }
 else:
     DATABASES = {

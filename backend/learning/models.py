@@ -116,7 +116,7 @@ class QuizAttempt(models.Model):
     )
     quiz = models.ForeignKey(
         Quiz,
-        on_delete=models.CASCADE,
+        on_delete=models.PROTECT,
         related_name="attempts",
     )
     score = models.PositiveIntegerField(default=0)
@@ -139,12 +139,12 @@ class Answer(models.Model):
     )
     question = models.ForeignKey(
         Question,
-        on_delete=models.CASCADE,
+        on_delete=models.PROTECT,
         related_name="answers",
     )
     choice = models.ForeignKey(
         Choice,
-        on_delete=models.CASCADE,
+        on_delete=models.PROTECT,
         related_name="answers",
     )
 
