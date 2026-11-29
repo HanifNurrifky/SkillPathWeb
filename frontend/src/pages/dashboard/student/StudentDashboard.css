@@ -298,6 +298,8 @@
 }
 
 .student-course-card {
+  display: flex;
+  flex-direction: column;
   padding: 22px;
   border: 1px solid #e8eaf0;
   border-radius: 12px;
@@ -337,6 +339,7 @@
 }
 
 .student-course-description {
+  flex: 1;
   min-height: 42px;
   margin: 0 0 17px;
   color: #858c9b;

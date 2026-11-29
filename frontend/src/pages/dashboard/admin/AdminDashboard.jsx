@@ -1,45 +1,73 @@
-
+import { useEffect, useState } from "react";
 import { useAuth } from "../../../context/AuthContext";
 import { Link } from "react-router-dom";
+import { adminCoursesApi } from "../../../services/api";
 import "./AdminDashboard.css";
 
 export default function AdminDashboard() {
   const { user, logout } = useAuth();
 
-  // Data sementara untuk desain frontend.
-  // Nantinya akan diganti dengan data dari Django API.
+  const [allCourses, setAllCourses] = useState([]);
+  const [loadingCourses, setLoadingCourses] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let ignore = false;
+
+    adminCoursesApi
+      .list()
+      .then((data) => {
+        if (!ignore) setAllCourses(data);
+      })
+      .catch((err) => {
+        if (!ignore) setError(err.message);
+      })
+      .finally(() => {
+        if (!ignore) setLoadingCourses(false);
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  const publishedCount = allCourses.filter(
+    (course) => course.status === "published"
+  ).length;
+  const totalStudents = allCourses.reduce(
+    (total, course) => total + (course.students ?? 0),
+    0
+  );
+
   const stats = [
     {
       title: "Total Course",
-      value: "18",
+      value: allCourses.length,
       icon: "📚",
       description: "Course tersedia",
     },
+    {
+      title: "Published",
+      value: publishedCount,
+      icon: "✅",
+      description: "Course terbit",
+    },
+    {
+      title: "Draft",
+      value: allCourses.length - publishedCount,
+      icon: "📝",
+      description: "Belum diterbitkan",
+    },
+    {
+      title: "Total Peserta",
+      value: totalStudents,
+      icon: "👥",
+      description: "Pendaftaran course",
+    },
   ];
 
-  const courses = [
-    {
-      id: 1,
-      name: "Web Development",
-      category: "Programming",
-      students: 35,
-      status: "Published",
-    },
-    {
-      id: 2,
-      name: "Python Programming",
-      category: "Programming",
-      students: 25,
-      status: "Published",
-    },
-    {
-      id: 3,
-      name: "UI/UX Design",
-      category: "Design",
-      students: 25,
-      status: "Draft",
-    },
-  ];
+  // Daftar course terbaru (API mengurutkan dari yang paling baru).
+  const courses = allCourses.slice(0, 5);
 
   async function handleLogout() {
     try {
@@ -126,6 +154,8 @@ export default function AdminDashboard() {
           <div className="welcome-icon">🎓</div>
         </section>
 
+        {error && <p role="alert">{error}</p>}
+
         {/* STATISTICS */}
         <section className="admin-stats">
           {stats.map((stat) => (
@@ -166,25 +196,35 @@ export default function AdminDashboard() {
               </thead>
 
               <tbody>
+                {loadingCourses && (
+                  <tr>
+                    <td colSpan={4}>Memuat course...</td>
+                  </tr>
+                )}
+                {!loadingCourses && courses.length === 0 && !error && (
+                  <tr>
+                    <td colSpan={4}>Belum ada course.</td>
+                  </tr>
+                )}
                 {courses.map((course) => (
                   <tr key={course.id}>
                     <td>
-                      <strong>{course.name}</strong>
+                      <strong>{course.title}</strong>
                     </td>
 
-                    <td>{course.category}</td>
+                    <td>{course.category || "—"}</td>
 
-                    <td>{course.students} Student</td>
+                    <td>{course.students ?? 0} Student</td>
 
                     <td>
                       <span
                         className={`course-status ${
-                          course.status === "Published"
+                          course.status === "published"
                             ? "published"
                             : "draft"
                         }`}
                       >
-                        {course.status}
+                        {course.status === "published" ? "Published" : "Draft"}
                       </span>
                     </td>
                   </tr>

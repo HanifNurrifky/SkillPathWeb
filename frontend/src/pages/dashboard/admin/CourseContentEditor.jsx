@@ -99,7 +99,7 @@ export default function CourseContentEditor() {
         </button>
       </header>
 
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert" className="content-error">{error}</p>}
 
       {form && (
         <section className="course-form-section">
@@ -122,9 +122,9 @@ export default function CourseContentEditor() {
               </div>
               {form.kind === "lesson" && (
                 <div className="form-group">
-                  <label htmlFor="lesson-content">Isi materi</label>
+                  <label htmlFor="lesson-content">Isi materi (mendukung Markdown)</label>
                   <textarea
-                    id="lesson-content" name="content" rows={5}
+                    id="lesson-content" name="content" rows={10}
                     value={form.content} onChange={handleChange}
                   />
                 </div>
@@ -140,30 +140,65 @@ export default function CourseContentEditor() {
 
       <section className="course-list-section">
         <h2>Modul dan materi</h2>
-        {course.modules.length === 0 && <p>Belum ada modul.</p>}
-        {course.modules.map((module) => (
-          <article key={module.id}>
-            <h3>{module.title}</h3>
-            <button type="button" disabled={saving} onClick={() => openForm("module", module)}>
-              Edit Modul
-            </button>
-            <button type="button" disabled={saving} onClick={() => openForm("lesson", null, module.id)}>
-              + Tambah Materi
-            </button>
-            <ul>
-              {module.lessons.map((lesson) => (
-                <li key={lesson.id}>
-                  {lesson.title}{" "}
-                  <button type="button" disabled={saving} onClick={() => openForm("lesson", lesson, module.id)}>
-                    Edit Materi
-                  </button>
-                    {" "}
-                    <Link to={`/admin/courses/${courseId}/lessons/${lesson.id}/quizzes`}>
-                    Kelola Kuis
-                    </Link>
-                </li>
-              ))}
-            </ul>
+        {course.modules.length === 0 && (
+          <p className="content-empty">
+            Belum ada modul. Klik &quot;+ Tambah Modul&quot; untuk memulai.
+          </p>
+        )}
+        {course.modules.map((module, index) => (
+          <article className="content-card" key={module.id}>
+            <div className="content-card-head">
+              <h3>
+                <span className="content-order">{index + 1}</span>
+                {module.title}
+              </h3>
+              <div className="content-actions">
+                <button
+                  type="button"
+                  className="content-btn"
+                  disabled={saving}
+                  onClick={() => openForm("module", module)}
+                >
+                  Edit Modul
+                </button>
+                <button
+                  type="button"
+                  className="content-btn primary"
+                  disabled={saving}
+                  onClick={() => openForm("lesson", null, module.id)}
+                >
+                  + Tambah Materi
+                </button>
+              </div>
+            </div>
+
+            {module.lessons.length === 0 ? (
+              <p className="content-empty">Belum ada materi di modul ini.</p>
+            ) : (
+              <ul className="content-lessons">
+                {module.lessons.map((lesson) => (
+                  <li className="content-lesson" key={lesson.id}>
+                    <span className="content-lesson-title">{lesson.title}</span>
+                    <div className="content-actions">
+                      <button
+                        type="button"
+                        className="content-btn"
+                        disabled={saving}
+                        onClick={() => openForm("lesson", lesson, module.id)}
+                      >
+                        Edit Materi
+                      </button>
+                      <Link
+                        className="content-btn link"
+                        to={`/admin/courses/${courseId}/lessons/${lesson.id}/quizzes`}
+                      >
+                        Kelola Kuis
+                      </Link>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
           </article>
         ))}
       </section>

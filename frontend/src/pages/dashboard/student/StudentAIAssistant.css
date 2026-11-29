@@ -694,3 +694,23 @@
     margin-bottom: 15px;
   }
 }
+
+/* Materi yang dipilih sebagai konteks pertanyaan */
+.ai-material-item {
+  cursor: pointer;
+}
+
+.ai-material-item.active {
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-weight: 600;
+}
+
+/* Jawaban asisten ditampilkan sebagai Markdown */
+.ai-message-bubble .simple-markdown {
+  white-space: normal;
+}
+
+.ai-message-bubble .simple-markdown pre {
+  white-space: pre;
+}

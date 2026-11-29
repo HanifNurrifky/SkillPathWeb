@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContext";
+import StudentSidebar from "../../../components/StudentSidebar";
 import { catalogApi, studentApi } from "../../../services/api";
 import "./StudentDashboard.css";
 
 export default function StudentDashboard() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const [courses, setCourses] = useState([]);
   const [loadingData, setLoadingData] = useState(true);
   const [error, setError] = useState("");
@@ -44,6 +45,14 @@ export default function StudentDashboard() {
       ignore = true;
     };
   }, []);
+
+  // Datang dari halaman lain dengan #my-courses / #course-catalog.
+  useEffect(() => {
+    if (loadingData || !window.location.hash) return;
+    document
+      .getElementById(window.location.hash.slice(1))
+      ?.scrollIntoView();
+  }, [loadingData]);
 
   const categories = [
     ...new Set(courses.map((course) => course.category).filter(Boolean)),
@@ -96,65 +105,10 @@ export default function StudentDashboard() {
     }
   }
 
-  async function handleLogout() {
-    try {
-      await logout();
-    } finally {
-      window.location.href = "/login";
-    }
-  }
-
   return (
     <div className="student-layout">
       {/* SIDEBAR */}
-      <aside className="student-sidebar">
-        <div className="student-brand">
-          <div className="student-brand-icon">S</div>
-          <h2>SkillPathWeb</h2>
-        </div>
-
-        <div className="student-sidebar-section">
-          <p className="student-sidebar-label">MENU UTAMA</p>
-
-          <a href="#dashboard" className="student-nav-link active">
-            <span>▦</span>
-            Dashboard
-          </a>
-
-          <a href="#my-courses" className="student-nav-link">
-            <span>📚</span>
-            Kursus Saya
-          </a>
-
-          <a href="#course-catalog" className="student-nav-link">
-            <span>🔎</span>
-            Jelajahi Course
-          </a>
-        </div>
-
-        <div className="student-sidebar-bottom">
-          <div className="student-profile">
-            <div className="student-profile-avatar">
-              {(user?.username || "S").charAt(0).toUpperCase()}
-            </div>
-
-            <div>
-              <strong>{user?.username || "Peserta"}</strong>
-              <small>Peserta Didik</small>
-            </div>
-          </div>
-
-          <button
-            className="student-logout-button"
-            onClick={handleLogout}
-          >
-            ↪ Logout
-          </button>
-        </div>
-        <Link to="/student/history">
-          Riwayat Belajar
-        </Link>
-      </aside>
+      <StudentSidebar active="dashboard" />
 
       {/* MAIN CONTENT */}
       <main className="student-main" id="dashboard">

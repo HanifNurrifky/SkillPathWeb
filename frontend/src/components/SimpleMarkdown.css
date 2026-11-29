@@ -1,0 +1,55 @@
+.simple-markdown {
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+.simple-markdown > :first-child {
+  margin-top: 0;
+}
+
+.simple-markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.simple-markdown p,
+.simple-markdown ul,
+.simple-markdown ol,
+.simple-markdown pre {
+  margin: 0 0 12px;
+}
+
+.simple-markdown h3,
+.simple-markdown h4,
+.simple-markdown h5,
+.simple-markdown h6 {
+  margin: 18px 0 8px;
+  line-height: 1.35;
+}
+
+.simple-markdown ul,
+.simple-markdown ol {
+  padding-left: 22px;
+}
+
+.simple-markdown code {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: #eef1f8;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9em;
+}
+
+.simple-markdown pre {
+  padding: 14px 16px;
+  overflow-x: auto;
+  border-radius: 9px;
+  background: #1e2433;
+  color: #e8ebf5;
+}
+
+.simple-markdown pre code {
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-size: 13px;
+}

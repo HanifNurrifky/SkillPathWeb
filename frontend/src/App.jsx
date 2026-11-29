@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useParams } from "react-router-dom";
 
 import { AuthProvider } from "./context/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -8,7 +8,6 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Dashboard from "./pages/dashboard/Dashboard";
 import CourseManagement from "./pages/dashboard/admin/CourseManagement";
-import CourseDetail from "./pages/dashboard/admin/CourseDetail";
 import StudentCourseDetail from "./pages/dashboard/student/StudentCourseDetail";
 import StudentLearningPage from "./pages/dashboard/student/StudentLearningPage";
 import StudentQuizPage from "./pages/dashboard/student/StudentQuizPage";
@@ -16,6 +15,12 @@ import StudentHistoryPage from "./pages/dashboard/student/StudentHistoryPage";
 import StudentAIAssistant from "./pages/dashboard/student/StudentAIAssistant";
 import CourseContentEditor from "./pages/dashboard/admin/CourseContentEditor";
 import LessonQuizEditor from "./pages/dashboard/admin/LessonQuizEditor";
+
+// Halaman pratinjau lama (data contoh) digantikan editor konten yang tersambung API.
+function LegacyPreviewRedirect() {
+  const { id } = useParams();
+  return <Navigate to={`/admin/courses/${id}/content`} replace />;
+}
 
 function App() {
   return (
@@ -34,7 +39,7 @@ function App() {
             }
           />
           <Route path="/admin/courses" element={<CourseManagement />} />
-          <Route path="/preview/courses/:id" element={<CourseDetail />} />
+          <Route path="/preview/courses/:id" element={<LegacyPreviewRedirect />} />
           <Route path="/student/courses/:id" element={<ProtectedRoute role="student"><StudentCourseDetail /></ProtectedRoute>} />
           <Route
             path="/student/courses/:courseId/learn/:materialId"

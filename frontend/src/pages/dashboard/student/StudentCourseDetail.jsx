@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContext";
+import StudentSidebar from "../../../components/StudentSidebar";
 import { studentApi } from "../../../services/api";
 import "./StudentDashboard.css";
 import "./StudentCourseDetail.css";
@@ -77,50 +78,7 @@ export default function StudentCourseDetail() {
   return (
     <div className="student-layout">
       {/* SIDEBAR */}
-      <aside className="student-sidebar">
-        <div className="student-brand">
-          <div className="student-brand-icon">S</div>
-          <h2>SkillPathWeb</h2>
-        </div>
-
-        <div className="student-sidebar-section">
-          <p className="student-sidebar-label">MENU UTAMA</p>
-
-          <Link to="/dashboard" className="student-nav-link">
-            <span>▦</span>
-            Dashboard
-          </Link>
-
-          <Link
-            to="/dashboard"
-            className="student-nav-link active"
-          >
-            <span>📚</span>
-            Kursus Saya
-          </Link>
-
-          <Link
-            to="/dashboard#course-catalog"
-            className="student-nav-link"
-          >
-            <span>🔎</span>
-            Jelajahi Course
-          </Link>
-        </div>
-
-        <div className="student-sidebar-bottom">
-          <div className="student-profile">
-            <div className="student-profile-avatar">
-              {(user?.username || "S").charAt(0).toUpperCase()}
-            </div>
-
-            <div>
-              <strong>{user?.username || "Peserta"}</strong>
-              <small>Peserta Didik</small>
-            </div>
-          </div>
-        </div>
-      </aside>
+      <StudentSidebar active="courses" />
 
       {/* MAIN CONTENT */}
       <main className="student-main">
@@ -297,6 +255,7 @@ export default function StudentCourseDetail() {
             </p>
           </div>
 
+          <div className="student-detail-action-buttons">
             {nextMaterial && (
               <Link
                 to={`/student/courses/${id}/learn/${nextMaterial.id}`}
@@ -305,12 +264,10 @@ export default function StudentCourseDetail() {
                 {completedMaterials > 0 ? "Lanjutkan Belajar" : "Mulai Belajar"}
               </Link>
             )}
-            <Link
-                to={`/student/courses/${id}/ai`}
-                className="student-ai-button"
-                >
-                ✦ Tanya AI tentang Course Ini
+            <Link to={`/student/courses/${id}/ai`} className="student-ai-button">
+              ✦ Tanya AI tentang Course Ini
             </Link>
+          </div>
         </section>
       </main>
     </div>

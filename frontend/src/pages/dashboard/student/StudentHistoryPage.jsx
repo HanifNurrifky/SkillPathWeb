@@ -55,6 +55,8 @@ export default function StudentHistoryPage() {
             ? "Sedang Berjalan"
             : "Belum Dimulai",
       enrolledAt: enrollment.enrolled_at,
+      completedLessons: enrollment.completed_lessons,
+      totalLessons: enrollment.total_lessons,
     };
   });
 
@@ -228,7 +230,9 @@ export default function StudentHistoryPage() {
                 </div>
 
                 <div className="history-course-footer">
-                  <span>Status: {course.status}</span>
+                  <span>
+                  {course.completedLessons} dari {course.totalLessons} materi selesai
+                </span>
 
                   <Link to={`/student/courses/${course.id}`}>
                     {course.progress === 100

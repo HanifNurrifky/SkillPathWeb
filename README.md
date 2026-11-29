@@ -7,7 +7,7 @@ Stack: React.js (frontend), Django REST Framework (backend), PostgreSQL.
 
 ```bash
 cd backend
-python -m venv .venv              # atau py -3.13 -m venv .venv    
+python -m venv .venv              # atau py -3.13 venv .venv
 .venv\Scripts\activate            # Windows PowerShell
 pip install -r requirements.txt
 copy .env.example .env            # lalu isi nilainya
@@ -51,7 +51,5 @@ Buka http://localhost:5173
 | `GET /api/quizzes/<id>/`, `POST /api/quizzes/<id>/attempts/` | ambil dan kirim kuis |
 | `GET /api/me/attempts/` | riwayat hasil kuis |
 | `POST /api/ai/chat/` | tanya PathAI tentang satu materi |
-
-Setelah menarik perubahan ini jalankan `python manage.py migrate` (ada migrasi baru `courses.0002_course_category`).
 
 Tugas Kelompok Pemrograman WEB Universitas Gunadarma

@@ -114,11 +114,21 @@ export default function LessonQuizEditor() {
 
   function actions(kind, path, item) {
     return (
-      <div className="course-actions">
-        <button type="button" disabled={saving} onClick={() => openForm(kind, path, item)}>
+      <div className="content-actions">
+        <button
+          type="button"
+          className="content-btn"
+          disabled={saving}
+          onClick={() => openForm(kind, path, item)}
+        >
           Edit
         </button>
-        <button type="button" disabled={saving} onClick={() => remove(path, item, kind)}>
+        <button
+          type="button"
+          className="content-btn danger"
+          disabled={saving}
+          onClick={() => remove(path, item, kind)}
+        >
           Hapus
         </button>
       </div>
@@ -149,7 +159,7 @@ export default function LessonQuizEditor() {
         </button>
       </header>
 
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert" className="content-error">{error}</p>}
 
       {form && (
         <section className="course-form-section">
@@ -169,7 +179,7 @@ export default function LessonQuizEditor() {
                 />
               </div>
               {form.kind === "choice" ? (
-                <label>
+                <label className="form-check">
                   <input
                     type="checkbox"
                     name="isCorrect"
@@ -205,37 +215,75 @@ export default function LessonQuizEditor() {
       )}
 
       <section className="course-list-section">
-        {quizzes.length === 0 && <p>Belum ada kuis untuk materi ini.</p>}
+        {quizzes.length === 0 && (
+          <p className="content-empty">
+            Belum ada kuis untuk materi ini. Klik &quot;+ Tambah Kuis&quot; untuk membuatnya.
+          </p>
+        )}
         {quizzes.map((quiz) => {
           const questionPath = `/admin/quizzes/${quiz.id}/questions/`;
 
           return (
-            <article key={quiz.id}>
-              <h2>{quiz.title}</h2>
-              <p>Nilai minimum: {quiz.passing_score}</p>
-              {actions("quiz", quizPath, quiz)}
-              <button type="button" disabled={saving} onClick={() => openForm("question", questionPath)}>
+            <article className="content-card" key={quiz.id}>
+              <div className="content-card-head">
+                <div>
+                  <h2>{quiz.title}</h2>
+                  <p className="content-meta">
+                    Nilai minimum: {quiz.passing_score} · {quiz.questions.length} soal
+                  </p>
+                </div>
+                {actions("quiz", quizPath, quiz)}
+              </div>
+
+              <button
+                type="button"
+                className="content-btn primary"
+                disabled={saving}
+                onClick={() => openForm("question", questionPath)}
+              >
                 + Tambah Soal
               </button>
-              <ol>
+
+              {quiz.questions.length === 0 && (
+                <p className="content-empty">Belum ada soal.</p>
+              )}
+
+              <ol className="quiz-question-list">
                 {quiz.questions.map((question) => {
                   const choicePath = `/admin/questions/${question.id}/choices/`;
 
                   return (
-                    <li key={question.id}>
-                      <strong>{question.text}</strong>
-                      {actions("question", questionPath, question)}
-                      <button type="button" disabled={saving} onClick={() => openForm("choice", choicePath)}>
-                        + Tambah Pilihan
-                      </button>
-                      <ul>
+                    <li className="quiz-question" key={question.id}>
+                      <div className="content-row">
+                        <strong>{question.text}</strong>
+                        {actions("question", questionPath, question)}
+                      </div>
+
+                      <ul className="quiz-choice-list">
                         {question.choices.map((choice) => (
-                          <li key={choice.id}>
-                            {choice.text}{choice.is_correct && " ✓ Benar"}
+                          <li
+                            key={choice.id}
+                            className={`quiz-choice ${choice.is_correct ? "correct" : ""}`}
+                          >
+                            <span>
+                              {choice.text}
+                              {choice.is_correct && (
+                                <span className="quiz-correct-badge">✓ Benar</span>
+                              )}
+                            </span>
                             {actions("choice", choicePath, choice)}
                           </li>
                         ))}
                       </ul>
+
+                      <button
+                        type="button"
+                        className="content-btn primary"
+                        disabled={saving}
+                        onClick={() => openForm("choice", choicePath)}
+                      >
+                        + Tambah Pilihan
+                      </button>
                     </li>
                   );
                 })}

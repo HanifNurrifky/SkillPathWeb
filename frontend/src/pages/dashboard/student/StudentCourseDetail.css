@@ -171,6 +171,7 @@
 
 /* BOTTOM ACTION */
 .student-detail-action {
+  margin-top: 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -192,7 +193,10 @@
   font-size: 12px;
 }
 
-.student-detail-action button {
+.student-detail-action button,
+.student-detail-action a.student-primary-button {
+  display: inline-block;
+  text-decoration: none;
   padding: 12px 18px;
   border: none;
   border-radius: 7px;
@@ -203,7 +207,8 @@
   cursor: pointer;
 }
 
-.student-detail-action button:hover {
+.student-detail-action button:hover,
+.student-detail-action a.student-primary-button:hover {
   background: #4052c2;
 }
 
@@ -387,4 +392,12 @@
     align-items: flex-start;
     flex-direction: column;
   }
+}
+
+.student-detail-action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
 }

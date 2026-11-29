@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { useAuth } from "../../../context/AuthContext";
+import StudentSidebar from "../../../components/StudentSidebar";
+import SimpleMarkdown from "../../../components/SimpleMarkdown";
 import { studentApi } from "../../../services/api";
 import "./StudentDashboard.css";
 import "./StudentLearningPage.css";
@@ -8,7 +9,6 @@ import "./StudentLearningPage.css";
 export default function StudentLearningPage() {
   const { courseId, materialId } = useParams();
   const navigate = useNavigate();
-  const { user } = useAuth();
 
   const [course, setCourse] = useState(null);
   const [completedIds, setCompletedIds] = useState([]);
@@ -131,40 +131,8 @@ export default function StudentLearningPage() {
   const nextMaterial = materials[currentIndex + 1];
 
   return (
-    <div className="student-dashboard learning-page">
-      <aside className="student-sidebar">
-        <div className="sidebar-brand">
-          <h2>SkillPath</h2>
-          <span>Learning Platform</span>
-        </div>
-
-        <nav className="sidebar-menu">
-          <Link to="/dashboard" className="sidebar-link">
-            <span>▦</span>
-            Dashboard
-          </Link>
-
-          <Link to="/dashboard#my-courses" className="sidebar-link">
-            <span>▤</span>
-            Kursus Saya
-          </Link>
-
-          <Link to="/dashboard#course-catalog" className="sidebar-link">
-            <span>⌕</span>
-            Jelajahi Course
-          </Link>
-        </nav>
-
-        <div className="sidebar-profile">
-          <div className="profile-avatar">
-            {user?.username?.charAt(0).toUpperCase() || "S"}
-          </div>
-          <div>
-            <strong>{user?.username || "Student"}</strong>
-            <span>Peserta</span>
-          </div>
-        </div>
-      </aside>
+    <div className="student-layout learning-page">
+      <StudentSidebar active="courses" />
 
       <main className="student-main learning-main">
         <header className="learning-header">
@@ -211,9 +179,11 @@ export default function StudentLearningPage() {
               {loading ? (
                 <p>Memuat materi...</p>
               ) : (
-                <div style={{ whiteSpace: "pre-wrap" }}>
-                  {lesson?.content || "Materi ini belum memiliki isi."}
-                </div>
+                lesson?.content ? (
+                  <SimpleMarkdown text={lesson.content} />
+                ) : (
+                  <p>Materi ini belum memiliki isi.</p>
+                )
               )}
             </div>
 
@@ -224,6 +194,7 @@ export default function StudentLearningPage() {
                   <p key={quiz.id}>
                     <Link
                       to={`/student/courses/${course.id}/quiz/${quiz.id}`}
+                      className="learning-quiz-link"
                     >
                       📝 {quiz.title} →
                     </Link>

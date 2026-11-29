@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContext";
 import { aiApi, studentApi } from "../../../services/api";
+import SimpleMarkdown from "../../../components/SimpleMarkdown";
 import "./StudentAIAssistant.css";
 
 const HISTORY_LIMIT = 8;
@@ -276,40 +277,12 @@ export default function StudentAIAssistant() {
         <div className="ai-sidebar-section">
           <span className="ai-sidebar-label">MATERI COURSE</span>
 
-          <div className="ai-sidebar-section ai-history-section">
-            <span className="ai-sidebar-label">
-                RIWAYAT PERCAKAPAN
-            </span>
-
-            <div className="ai-history-list">
-                {conversations.length > 0 ? (
-                conversations.map((conversation) => (
-                    <button
-                    key={conversation.id}
-                    className={`ai-history-item ${
-                        activeChatId === conversation.id ? "active" : ""
-                    }`}
-                    onClick={() => handleOpenConversation(conversation)}
-                    title={conversation.title}
-                    >
-                    <span>💬</span>
-                    <span className="ai-history-title">
-                        {conversation.title}
-                    </span>
-                    </button>
-                ))
-                ) : (
-                <p className="ai-history-empty">
-                    Belum ada percakapan.
-                </p>
-                )}
-            </div>
-          </div>
-
           <div className="ai-material-list">
             {lessons.map((lesson, index) => (
               <div
-                className="ai-material-item"
+                className={`ai-material-item ${
+                  lesson.id === activeLessonId ? "active" : ""
+                }`}
                 key={lesson.id}
                 role="button"
                 tabIndex={0}
@@ -317,16 +290,36 @@ export default function StudentAIAssistant() {
                 onKeyDown={(event) => {
                   if (event.key === "Enter") handleSelectLesson(lesson.id);
                 }}
-                style={{
-                  cursor: "pointer",
-                  fontWeight: lesson.id === activeLessonId ? 700 : undefined,
-                }}
                 title="Pilih materi yang ingin ditanyakan"
               >
                 <span className="ai-material-number">{index + 1}</span>
                 <span>{lesson.title}</span>
               </div>
             ))}
+          </div>
+        </div>
+
+        <div className="ai-sidebar-section ai-history-section">
+          <span className="ai-sidebar-label">RIWAYAT PERCAKAPAN</span>
+
+          <div className="ai-history-list">
+            {conversations.length > 0 ? (
+              conversations.map((conversation) => (
+                <button
+                  key={conversation.id}
+                  className={`ai-history-item ${
+                    activeChatId === conversation.id ? "active" : ""
+                  }`}
+                  onClick={() => handleOpenConversation(conversation)}
+                  title={conversation.title}
+                >
+                  <span>💬</span>
+                  <span className="ai-history-title">{conversation.title}</span>
+                </button>
+              ))
+            ) : (
+              <p className="ai-history-empty">Belum ada percakapan.</p>
+            )}
           </div>
         </div>
 
@@ -427,9 +420,17 @@ export default function StudentAIAssistant() {
                     </span>
                     <div
                       className="ai-message-bubble"
-                      style={{ whiteSpace: "pre-wrap" }}
+                      style={
+                        message.role === "user"
+                          ? { whiteSpace: "pre-wrap" }
+                          : undefined
+                      }
                     >
-                      {message.content}
+                      {message.role === "user" ? (
+                        message.content
+                      ) : (
+                        <SimpleMarkdown text={message.content} />
+                      )}
                     </div>
                   </div>
 
