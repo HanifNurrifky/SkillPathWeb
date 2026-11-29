@@ -2,6 +2,8 @@ from rest_framework import serializers
 
 from .models import Course, Lesson, Module
 
+from learning.serializers import QuizSummarySerializer
+
 
 class CourseListSerializer(serializers.ModelSerializer):
     class Meta:
@@ -30,6 +32,8 @@ class CourseDetailSerializer(serializers.ModelSerializer):
         fields = ["id", "title", "description", "modules"]
 
 class LessonDetailSerializer(serializers.ModelSerializer):
+    quizzes = QuizSummarySerializer(many=True, read_only=True)
+
     class Meta:
         model = Lesson
-        fields = ["id", "title", "content"]
+        fields = ["id", "title", "content", "quizzes"]
