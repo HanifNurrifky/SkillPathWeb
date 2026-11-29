@@ -16,7 +16,7 @@ export function clearToken() {
   localStorage.removeItem(TOKEN_KEY);
 }
 
-// Fungsi dasar: menambahkan header token dan mengubah error menjadi pesan yang bisa ditampilkan.
+// Menambahkan header token dan mengubah error menjadi pesan yang bisa ditampilkan.
 async function request(path, { method = "GET", body } = {}) {
   const headers = { "Content-Type": "application/json" };
   const token = getToken();
@@ -54,4 +54,13 @@ export const authApi = {
   login: (payload) => request("/auth/login/", { method: "POST", body: payload }),
   logout: () => request("/auth/logout/", { method: "POST" }),
   me: () => request("/auth/me/"),
+};
+
+export const adminCoursesApi = {
+  list: () => request("/admin/courses/"),
+  get: (id) => request(`/admin/courses/${id}/`),
+  create: (course) =>
+    request("/admin/courses/", { method: "POST", body: course }),
+  update: (id, changes) =>
+    request(`/admin/courses/${id}/`, { method: "PATCH", body: changes }),
 };
