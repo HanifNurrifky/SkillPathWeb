@@ -126,8 +126,61 @@ CORS_ALLOWED_ORIGINS = os.environ.get(
 ).split(",")
 
 # Pengaturan PathAI (bagian 2.7). Kunci API hanya dibaca di backend.
-PATHAI_API_KEY = os.environ.get("PATHAI_API_KEY", "")
-PATHAI_API_URL = os.environ.get("PATHAI_API_URL", "")
+#
+# Provider dicoba berurutan sesuai PATHAI_PROVIDER_ORDER; bila satu kena limit
+# atau error, otomatis pindah ke berikutnya. Hanya provider yang punya
+# <NAMA>_API_KEY yang aktif. Tiap provider boleh punya beberapa model
+# (pisahkan dengan koma di <NAMA>_MODEL); tiap model dihitung terpisah.
+# Semua provider di sini memakai format API OpenAI (/chat/completions).
+# Provider lain (mis. Cerebras) cukup ditambah di PATHAI_PROVIDER_ORDER beserta
+# <NAMA>_API_KEY, <NAMA>_BASE_URL, dan <NAMA>_MODEL.
+_PATHAI_PROVIDER_DEFAULTS = {
+    "gemini": {
+        "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+        "model": "gemini-3.1-flash-lite",
+    },
+    "openrouter": {
+        "base_url": "https://openrouter.ai/api/v1",
+        "model": "meta-llama/llama-3.3-70b-instruct:free",
+    },
+    "groq": {
+        "base_url": "https://api.groq.com/openai/v1",
+        "model": "llama-3.3-70b-versatile",
+    },
+}
+
+
+def _load_pathai_providers():
+    order = os.environ.get("PATHAI_PROVIDER_ORDER", "gemini,openrouter,groq")
+    providers = []
+    for name in (n.strip().lower() for n in order.split(",")):
+        if not name:
+            continue
+        prefix = name.upper()
+        defaults = _PATHAI_PROVIDER_DEFAULTS.get(name, {})
+        api_key = os.environ.get(f"{prefix}_API_KEY", "").strip()
+        base_url = os.environ.get(f"{prefix}_BASE_URL", defaults.get("base_url", ""))
+        models = os.environ.get(f"{prefix}_MODEL", defaults.get("model", ""))
+        if not (api_key and base_url):
+            continue
+        for model in (m.strip() for m in models.split(",")):
+            if model:
+                providers.append(
+                    {
+                        "name": name,
+                        "base_url": base_url,
+                        "api_key": api_key,
+                        "model": model,
+                    }
+                )
+    return providers
+
+
+PATHAI_PROVIDERS = _load_pathai_providers()
 PATHAI_TIMEOUT_SECONDS = int(os.environ.get("PATHAI_TIMEOUT_SECONDS", "20"))
 PATHAI_MAX_MESSAGE_LENGTH = int(os.environ.get("PATHAI_MAX_MESSAGE_LENGTH", "1000"))
 PATHAI_SAVE_HISTORY = os.environ.get("PATHAI_SAVE_HISTORY", "0") == "1"  # KF-17
+PATHAI_HISTORY_LIMIT = int(os.environ.get("PATHAI_HISTORY_LIMIT", "8"))  # pesan konteks
+PATHAI_MAX_LESSON_CHARS = int(os.environ.get("PATHAI_MAX_LESSON_CHARS", "12000"))
+PATHAI_MAX_TOKENS = int(os.environ.get("PATHAI_MAX_TOKENS", "700"))  # panjang jawaban
+PATHAI_TEMPERATURE = float(os.environ.get("PATHAI_TEMPERATURE", "0.3"))

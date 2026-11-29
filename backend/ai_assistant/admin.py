@@ -6,7 +6,7 @@ from .models import ChatConversation, ChatMessage
 class ChatMessageInline(admin.TabularInline):
     model = ChatMessage
     extra = 0
-    readonly_fields = ("sender", "content", "created_at")
+    readonly_fields = ("sender", "content", "provider", "model", "created_at")
 
 
 @admin.register(ChatConversation)
