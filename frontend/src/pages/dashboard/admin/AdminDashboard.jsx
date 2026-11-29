@@ -1,43 +1,45 @@
 
+import { useEffect, useState } from "react";
 import { useAuth } from "../../../context/AuthContext";
+import { adminCoursesApi } from "../../../services/api";
 import { Link } from "react-router-dom";
 import "./AdminDashboard.css";
 
 export default function AdminDashboard() {
   const { user, logout } = useAuth();
 
-  // Data sementara untuk desain frontend.
-  // Nantinya akan diganti dengan data dari Django API.
+  const [courses, setCourses] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    adminCoursesApi
+      .list()
+      .then(setCourses)
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const publishedCount = courses.filter((c) => c.status === "published").length;
+
   const stats = [
     {
       title: "Total Course",
-      value: "18",
+      value: courses.length,
       icon: "📚",
-      description: "Course tersedia",
-    },
-  ];
-
-  const courses = [
-    {
-      id: 1,
-      name: "Web Development",
-      category: "Programming",
-      students: 35,
-      status: "Published",
+      description: "Course terdaftar",
     },
     {
-      id: 2,
-      name: "Python Programming",
-      category: "Programming",
-      students: 25,
-      status: "Published",
+      title: "Published",
+      value: publishedCount,
+      icon: "✅",
+      description: "Terlihat oleh student",
     },
     {
-      id: 3,
-      name: "UI/UX Design",
-      category: "Design",
-      students: 25,
-      status: "Draft",
+      title: "Draft",
+      value: courses.length - publishedCount,
+      icon: "📝",
+      description: "Belum dipublikasikan",
     },
   ];
 
@@ -126,6 +128,9 @@ export default function AdminDashboard() {
           <div className="welcome-icon">🎓</div>
         </section>
 
+        {loading && <p>Memuat data...</p>}
+        {error && <p>Gagal memuat: {error}</p>}
+
         {/* STATISTICS */}
         <section className="admin-stats">
           {stats.map((stat) => (
@@ -159,32 +164,26 @@ export default function AdminDashboard() {
               <thead>
                 <tr>
                   <th>Nama Course</th>
-                  <th>Kategori</th>
-                  <th>Student</th>
                   <th>Status</th>
                 </tr>
               </thead>
 
               <tbody>
-                {courses.map((course) => (
+                {courses.slice(0, 5).map((course) => (
                   <tr key={course.id}>
                     <td>
-                      <strong>{course.name}</strong>
+                      <strong>{course.title}</strong>
                     </td>
-
-                    <td>{course.category}</td>
-
-                    <td>{course.students} Student</td>
 
                     <td>
                       <span
                         className={`course-status ${
-                          course.status === "Published"
+                          course.status === "published"
                             ? "published"
                             : "draft"
                         }`}
                       >
-                        {course.status}
+                        {course.status === "published" ? "Published" : "Draft"}
                       </span>
                     </td>
                   </tr>

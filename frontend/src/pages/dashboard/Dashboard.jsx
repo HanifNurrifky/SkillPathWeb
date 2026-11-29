@@ -1,32 +1,15 @@
-
+import { Navigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 
 import AdminDashboard from "./admin/AdminDashboard";
 import StudentDashboard from "./student/StudentDashboard";
 
+// Satu pintu masuk /dashboard: tampilan ditentukan oleh role dari backend.
 export default function Dashboard() {
-  // return <AdminDashboard />; // Test dashboard untuk admin
-  return <StudentDashboard/>; // Test dashboard untuk student
-  // return <StudentDashboard/>; // Test dashboard untuk student
-  // const { user } = useAuth();
+  const { user, loading } = useAuth();
 
-  // if (!user) return null;
+  if (loading) return <p className="center-text">Memuat...</p>;
+  if (!user) return <Navigate to="/login" replace />;
 
-  // switch (user.role) {
-  //   case "admin":
-  //     return <AdminDashboard />;
-
-  //   case "student":
-  //     return <StudentDashboard />;
-
-  //   default:
-  //     return (
-  //       <div className="card">
-  //         <h2>Role tidak dikenali</h2>
-  //         <p>
-  //           Role akun kamu belum terdaftar dalam sistem.
-  //         </p>
-  //       </div>
-  //     );
-  // }
+  return user.role === "admin" ? <AdminDashboard /> : <StudentDashboard />;
 }

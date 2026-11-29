@@ -1,51 +1,43 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContext";
+import { studentApi } from "../../../services/api";
 import "./StudentHistoryPage.css";
-
-const historyData = [
-  {
-    id: 1,
-    title: "Web Development",
-    category: "Programming",
-    instructor: "Admin SkillPath",
-    progress: 65,
-    status: "Sedang Berjalan",
-    lastActivity: "28 November 2026",
-    quizResults: [
-      { title: "Quiz Dasar Web Development", score: 80 },
-    ],
-  },
-  {
-    id: 2,
-    title: "Python Programming",
-    category: "Programming",
-    instructor: "Admin SkillPath",
-    progress: 100,
-    status: "Selesai",
-    lastActivity: "25 November 2026",
-    quizResults: [
-      { title: "Quiz Dasar Python", score: 90 },
-    ],
-  },
-];
 
 export default function StudentHistoryPage() {
   const { user } = useAuth();
+
+  const [enrollments, setEnrollments] = useState([]);
+  const [attempts, setAttempts] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    Promise.all([studentApi.myEnrollments(), studentApi.myAttempts()])
+      .then(([enrollmentList, attemptList]) => {
+        setEnrollments(enrollmentList);
+        setAttempts(attemptList);
+      })
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const historyData = enrollments.map((item) => ({
+    id: item.course_id,
+    title: item.title,
+    progress: Math.round(item.progress_percent),
+    status: item.progress_percent >= 100 ? "Selesai" : "Sedang Berjalan",
+  }));
+
+  const quizResults = attempts; // sudah berurutan dari yang terbaru
 
   const completedCourses = historyData.filter(
     (course) => course.progress === 100
   ).length;
 
   const ongoingCourses = historyData.filter(
-    (course) => course.progress > 0 && course.progress < 100
+    (course) => course.progress < 100
   ).length;
-
-  const quizResults = historyData.flatMap((course) =>
-    course.quizResults.map((quiz) => ({
-      ...quiz,
-      courseTitle: course.title,
-    }))
-  );
 
   const averageScore =
     quizResults.length > 0
@@ -107,6 +99,9 @@ export default function StudentHistoryPage() {
           </div>
         </header>
 
+        {loading && <p>Memuat data...</p>}
+        {error && <p>Gagal memuat: {error}</p>}
+
         <section className="history-stat-grid">
           <div className="history-stat-card">
             <div className="history-stat-icon blue">▤</div>
@@ -157,11 +152,7 @@ export default function StudentHistoryPage() {
                   <div className="history-course-icon">📚</div>
 
                   <div className="history-course-info">
-                    <span className="history-category">
-                      {course.category}
-                    </span>
                     <h3>{course.title}</h3>
-                    <p>Instruktur: {course.instructor}</p>
                   </div>
 
                   <span
@@ -188,7 +179,7 @@ export default function StudentHistoryPage() {
                 </div>
 
                 <div className="history-course-footer">
-                  <span>Aktivitas terakhir: {course.lastActivity}</span>
+                  <span>{course.status}</span>
 
                   <Link to={`/student/courses/${course.id}`}>
                     {course.progress === 100
@@ -212,13 +203,13 @@ export default function StudentHistoryPage() {
           </div>
 
           <div className="history-quiz-list">
-            {quizResults.map((quiz, index) => (
-              <div className="history-quiz-row" key={index}>
+            {quizResults.map((quiz) => (
+              <div className="history-quiz-row" key={quiz.id}>
                 <div className="history-quiz-icon">📝</div>
 
                 <div className="history-quiz-info">
-                  <h3>{quiz.title}</h3>
-                  <p>{quiz.courseTitle}</p>
+                  <h3>{quiz.quiz_title}</h3>
+                  <p>{quiz.course_title}</p>
                 </div>
 
                 <div className="history-quiz-score">

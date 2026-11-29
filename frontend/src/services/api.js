@@ -56,6 +56,24 @@ export const authApi = {
   me: () => request("/auth/me/"),
 };
 
+export const studentApi = {
+  courses: () => request("/courses/"),
+  course: (id) => request(`/courses/${id}/`),
+  enroll: (id) => request(`/courses/${id}/enroll/`, { method: "POST" }),
+  myEnrollments: () => request("/me/enrollments/"),
+  courseProgress: (id) => request(`/me/courses/${id}/progress/`),
+  lesson: (id) => request(`/lessons/${id}/`),
+  completeLesson: (id) =>
+    request(`/lessons/${id}/completion/`, {
+      method: "PUT",
+      body: { is_completed: true },
+    }),
+  quiz: (id) => request(`/quizzes/${id}/`),
+  submitQuiz: (id, answers) =>
+    request(`/quizzes/${id}/attempts/`, { method: "POST", body: { answers } }),
+  myAttempts: () => request("/me/attempts/"),
+};
+
 export const adminCoursesApi = {
   list: () => request("/admin/courses/"),
   get: (id) => request(`/admin/courses/${id}/`),

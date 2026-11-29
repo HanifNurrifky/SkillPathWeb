@@ -38,7 +38,7 @@ class CourseDetailView(RetrieveAPIView):
     serializer_class = CourseDetailSerializer
     queryset = Course.objects.filter(
         status=Course.Status.PUBLISHED
-    ).prefetch_related("modules__lessons")
+    ).prefetch_related("modules__lessons__quizzes")
 
 def accessible_lessons(user):
     return Lesson.objects.filter(

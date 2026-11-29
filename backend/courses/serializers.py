@@ -11,9 +11,11 @@ class CourseListSerializer(serializers.ModelSerializer):
         fields = ["id", "title", "description"]
 
 class LessonSummarySerializer(serializers.ModelSerializer):
+    quizzes = QuizSummarySerializer(many=True, read_only=True)
+
     class Meta:
         model = Lesson
-        fields = ["id", "title"]
+        fields = ["id", "title", "quizzes"]
 
 
 class ModuleSerializer(serializers.ModelSerializer):

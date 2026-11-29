@@ -1,114 +1,68 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContext";
+import { studentApi } from "../../../services/api";
 import "./StudentDashboard.css";
-
-const initialCourses = [
-  {
-    id: 1,
-    title: "Web Development",
-    category: "Programming",
-    instructor: "Admin SkillPath",
-    description:
-      "Pelajari dasar pengembangan website menggunakan HTML, CSS, dan JavaScript.",
-    level: "Pemula",
-    duration: "8 Minggu",
-    progress: 65,
-    enrolled: true,
-  },
-  {
-    id: 2,
-    title: "Python Programming",
-    category: "Programming",
-    instructor: "Admin SkillPath",
-    description:
-      "Pelajari dasar pemrograman Python hingga penerapan dalam berbagai kasus.",
-    level: "Pemula",
-    duration: "6 Minggu",
-    progress: 30,
-    enrolled: true,
-  },
-  {
-    id: 3,
-    title: "UI/UX Design",
-    category: "Design",
-    instructor: "Admin SkillPath",
-    description:
-      "Pelajari prinsip desain antarmuka dan pengalaman pengguna.",
-    level: "Menengah",
-    duration: "5 Minggu",
-    progress: 0,
-    enrolled: false,
-  },
-  {
-    id: 4,
-    title: "Database Management",
-    category: "Database",
-    instructor: "Admin SkillPath",
-    description:
-      "Pelajari perancangan database, SQL, dan pengelolaan data.",
-    level: "Pemula",
-    duration: "7 Minggu",
-    progress: 0,
-    enrolled: false,
-  },
-  {
-    id: 5,
-    title: "Java Programming",
-    category: "Programming",
-    instructor: "Admin SkillPath",
-    description:
-      "Pelajari pemrograman Java dan konsep Object-Oriented Programming.",
-    level: "Menengah",
-    duration: "8 Minggu",
-    progress: 0,
-    enrolled: false,
-  },
-];
 
 export default function StudentDashboard() {
   const { user, logout } = useAuth();
-  const [courses, setCourses] = useState(initialCourses);
-  const [search, setSearch] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("Semua");
 
-  const myCourses = courses.filter((course) => course.enrolled);
+  const [courses, setCourses] = useState([]);
+  const [enrollments, setEnrollments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
+
+  // Ambil daftar course + course yang sudah diikuti sekaligus.
+  useEffect(() => {
+    Promise.all([studentApi.courses(), studentApi.myEnrollments()])
+      .then(([courseList, enrollmentList]) => {
+        setCourses(courseList);
+        setEnrollments(enrollmentList);
+      })
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, []);
+
+  // enrollment per course_id: berisi progress_percent dan jumlah materi.
+  const enrollmentByCourse = Object.fromEntries(
+    enrollments.map((item) => [item.course_id, item])
+  );
+
+  const myCourses = courses
+    .filter((course) => enrollmentByCourse[course.id])
+    .map((course) => ({
+      ...course,
+      totalLessons: enrollmentByCourse[course.id].total_lessons,
+      progress: Math.round(enrollmentByCourse[course.id].progress_percent),
+    }));
 
   const availableCourses = courses.filter(
-    (course) => !course.enrolled
+    (course) => !enrollmentByCourse[course.id]
   );
 
   const completedCourses = myCourses.filter(
     (course) => course.progress === 100
   ).length;
 
-  const filteredCourses = availableCourses.filter((course) => {
-    const matchesSearch = course.title
-      .toLowerCase()
-      .includes(search.toLowerCase());
+  const filteredCourses = availableCourses.filter((course) =>
+    course.title.toLowerCase().includes(search.toLowerCase())
+  );
 
-    const matchesCategory =
-      categoryFilter === "Semua" ||
-      course.category === categoryFilter;
-
-    return matchesSearch && matchesCategory;
-  });
-
-  function handleEnroll(courseId) {
+  async function handleEnroll(courseId) {
     const confirmed = window.confirm(
       "Apakah Anda yakin ingin mendaftar ke course ini?"
     );
-
     if (!confirmed) return;
 
-    setCourses((currentCourses) =>
-      currentCourses.map((course) =>
-        course.id === courseId
-          ? { ...course, enrolled: true }
-          : course
-      )
-    );
+    try {
+      await studentApi.enroll(courseId);
+      // Muat ulang agar course pindah ke "Kursus Saya" dengan data dari server.
+      setEnrollments(await studentApi.myEnrollments());
+    } catch (err) {
+      alert(err.message);
+    }
   }
 
   async function handleLogout() {
@@ -187,6 +141,9 @@ export default function StudentDashboard() {
           </div>
         </header>
 
+        {loading && <p className="student-empty-message">Memuat data...</p>}
+        {error && <p className="student-empty-message">Gagal memuat: {error}</p>}
+
         {/* WELCOME */}
         <section className="student-welcome">
           <div>
@@ -255,14 +212,6 @@ export default function StudentDashboard() {
             {myCourses.length > 0 ? (
               myCourses.map((course) => (
                 <article className="student-course-card" key={course.id}>
-                  <div className="student-course-card-top">
-                    <span className="student-course-category">
-                      {course.category}
-                    </span>
-                    <span className="student-course-level">
-                      {course.level}
-                    </span>
-                  </div>
 
                   <h3>{course.title}</h3>
                   <p className="student-course-description">
@@ -270,8 +219,7 @@ export default function StudentDashboard() {
                   </p>
 
                   <div className="student-course-meta">
-                    <span>👨‍🏫 {course.instructor}</span>
-                    <span>🕒 {course.duration}</span>
+                    <span>📘 {course.totalLessons} materi</span>
                   </div>
 
                   <div className="student-progress-heading">
@@ -324,42 +272,17 @@ export default function StudentDashboard() {
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
-
-            <select
-              value={categoryFilter}
-              onChange={(event) =>
-                setCategoryFilter(event.target.value)
-              }
-            >
-              <option value="Semua">Semua Kategori</option>
-              <option value="Programming">Programming</option>
-              <option value="Design">Design</option>
-              <option value="Database">Database</option>
-            </select>
           </div>
 
           <div className="student-course-grid">
             {filteredCourses.length > 0 ? (
               filteredCourses.map((course) => (
                 <article className="student-course-card" key={course.id}>
-                  <div className="student-course-card-top">
-                    <span className="student-course-category">
-                      {course.category}
-                    </span>
-                    <span className="student-course-level">
-                      {course.level}
-                    </span>
-                  </div>
 
                   <h3>{course.title}</h3>
                   <p className="student-course-description">
                     {course.description}
                   </p>
-
-                  <div className="student-course-meta">
-                    <span>👨‍🏫 {course.instructor}</span>
-                    <span>🕒 {course.duration}</span>
-                  </div>
 
                   <button
                     className="student-enroll-button"

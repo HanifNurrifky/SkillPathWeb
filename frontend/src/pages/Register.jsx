@@ -53,7 +53,7 @@ export default function Register() {
       );
 
       // Kembali ke halaman utama setelah berhasil mendaftar
-      navigate("/");
+      navigate("/dashboard");
     } catch (err) {
       setError(err.message);
     } finally {

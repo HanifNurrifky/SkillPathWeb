@@ -1,144 +1,77 @@
-
+import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContext";
+import { studentApi } from "../../../services/api";
 import "./StudentDashboard.css";
 import "./StudentCourseDetail.css";
-
-const courseData = {
-  1: {
-    title: "Web Development",
-    category: "Programming",
-    level: "Pemula",
-    duration: "8 Minggu",
-    instructor: "Admin SkillPath",
-    description:
-      "Pelajari dasar pengembangan website mulai dari HTML, CSS, JavaScript, hingga membangun website yang responsif dan interaktif.",
-    progress: 65,
-    materials: [
-      {
-        id: 1,
-        title: "Pengenalan Web Development",
-        description: "Memahami konsep dasar website dan cara kerjanya.",
-        type: "Video",
-        duration: "15 menit",
-        completed: true,
-      },
-      {
-        id: 2,
-        title: "Dasar HTML",
-        description: "Mempelajari struktur dokumen HTML dan elemen dasarnya.",
-        type: "PDF",
-        duration: "20 menit",
-        completed: true,
-      },
-      {
-        id: 3,
-        title: "Styling dengan CSS",
-        description: "Mempelajari cara mengatur tampilan halaman website.",
-        type: "Video",
-        duration: "30 menit",
-        completed: false,
-      },
-      {
-        id: 4,
-        title: "Dasar JavaScript",
-        description: "Mengenal variabel, fungsi, kondisi, dan perulangan.",
-        type: "Video",
-        duration: "35 menit",
-        completed: false,
-      },
-      {
-        id: 5,
-        title: "Membangun Website Sederhana",
-        description: "Menerapkan HTML, CSS, dan JavaScript dalam proyek.",
-        type: "Praktik",
-        duration: "60 menit",
-        completed: false,
-      },
-    ],
-    quizzes: [
-        {
-            id: 1,
-            title: "Quiz Dasar Web Development",
-            description: "Evaluasi pemahaman HTML, CSS, dan JavaScript.",
-            questions: 5,
-            duration: "20 menit",
-            status: "Tersedia",
-        },
-    ],
-  },
-
-  2: {
-    title: "Python Programming",
-    category: "Programming",
-    level: "Pemula",
-    duration: "6 Minggu",
-    instructor: "Admin SkillPath",
-    description:
-      "Pelajari dasar pemrograman Python, mulai dari sintaks, tipe data, percabangan, perulangan, hingga pemecahan masalah sederhana.",
-    progress: 30,
-    materials: [
-      {
-        id: 1,
-        title: "Pengenalan Python",
-        description: "Mengenal Python dan persiapan lingkungan pemrograman.",
-        type: "Video",
-        duration: "15 menit",
-        completed: true,
-      },
-      {
-        id: 2,
-        title: "Variabel dan Tipe Data",
-        description: "Memahami variabel, string, integer, dan tipe data lainnya.",
-        type: "PDF",
-        duration: "25 menit",
-        completed: false,
-      },
-      {
-        id: 3,
-        title: "Percabangan dan Perulangan",
-        description: "Menggunakan if, for, dan while dalam Python.",
-        type: "Video",
-        duration: "35 menit",
-        completed: false,
-      },
-    ],
-    quizzes: [
-        {
-            id: 2,
-            title: "Quiz Dasar Python",
-            description: "Evaluasi pemahaman dasar bahasa pemrograman Python.",
-            questions: 3,
-            duration: "15 menit",
-            status: "Tersedia",
-        },
-    ],
-  },
-};
 
 export default function StudentCourseDetail() {
   const { id } = useParams();
   const { user } = useAuth();
 
-  const course = courseData[id];
+  const [course, setCourse] = useState(null);
+  const [progress, setProgress] = useState({
+    enrolled: false,
+    completed_lesson_ids: [],
+  });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  if (!course) {
+  useEffect(() => {
+    Promise.all([studentApi.course(id), studentApi.courseProgress(id)])
+      .then(([courseData, progressData]) => {
+        setCourse(courseData);
+        setProgress(progressData);
+      })
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, [id]);
+
+  async function handleEnroll() {
+    try {
+      await studentApi.enroll(id);
+      setProgress(await studentApi.courseProgress(id));
+    } catch (err) {
+      alert(err.message);
+    }
+  }
+
+  if (loading) {
+    return <p className="center-text">Memuat...</p>;
+  }
+
+  if (error || !course) {
     return (
       <div className="student-detail-not-found">
         <h2>Course tidak ditemukan</h2>
-        <p>Kursus yang kamu cari tidak tersedia.</p>
+        <p>{error || "Kursus yang kamu cari tidak tersedia."}</p>
         <Link to="/dashboard">Kembali ke Dashboard</Link>
       </div>
     );
   }
 
-  const completedMaterials = course.materials.filter(
-    (material) => material.completed
-  ).length;
-
-  const progressPercentage = Math.round(
-    (completedMaterials / course.materials.length) * 100
+  // Backend: course -> modules -> lessons. Di UI, lesson disebut "materi".
+  const materials = course.modules.flatMap((module) =>
+    module.lessons.map((lesson) => ({
+      id: lesson.id,
+      title: lesson.title,
+      moduleTitle: module.title,
+      completed: progress.completed_lesson_ids.includes(lesson.id),
+    }))
   );
+
+  const quizzes = course.modules.flatMap((module) =>
+    module.lessons.flatMap((lesson) =>
+      lesson.quizzes.map((quiz) => ({ ...quiz, lessonTitle: lesson.title }))
+    )
+  );
+
+  const completedMaterials = materials.filter((m) => m.completed).length;
+  const progressPercentage = materials.length
+    ? Math.round((completedMaterials / materials.length) * 100)
+    : 0;
+
+  const nextMaterial = materials.find((m) => !m.completed) || materials[0];
 
   return (
     <div className="student-layout">
@@ -211,18 +144,14 @@ export default function StudentCourseDetail() {
         {/* COURSE INFORMATION */}
         <section className="student-detail-hero">
           <div className="student-detail-hero-content">
-            <span className="student-course-category">
-              {course.category}
-            </span>
-
             <h2>{course.title}</h2>
 
             <p>{course.description}</p>
 
             <div className="student-detail-meta">
-              <span>📊 {course.level}</span>
-              <span>🕒 {course.duration}</span>
-              <span>👨‍🏫 {course.instructor}</span>
+              <span>📦 {course.modules.length} modul</span>
+              <span>📘 {materials.length} materi</span>
+              <span>📝 {quizzes.length} kuis</span>
             </div>
           </div>
 
@@ -235,7 +164,7 @@ export default function StudentCourseDetail() {
             <div>
               <h3>Progress Pembelajaran</h3>
               <p>
-                {completedMaterials} dari {course.materials.length} materi
+                {completedMaterials} dari {materials.length} materi
                 telah diselesaikan
               </p>
             </div>
@@ -262,12 +191,18 @@ export default function StudentCourseDetail() {
             </div>
 
             <span className="student-section-count">
-              {course.materials.length} Materi
+              {materials.length} Materi
             </span>
           </div>
 
           <div className="student-material-list">
-            {course.materials.map((material, index) => (
+            {materials.length === 0 && (
+              <p className="student-empty-message">
+                Materi untuk course ini belum tersedia.
+              </p>
+            )}
+
+            {materials.map((material, index) => (
               <div className="student-material-item" key={material.id}>
                 <div className="student-material-number">
                   {material.completed ? "✓" : index + 1}
@@ -275,11 +210,9 @@ export default function StudentCourseDetail() {
 
                 <div className="student-material-information">
                   <h3>{material.title}</h3>
-                  <p>{material.description}</p>
 
                   <div className="student-material-meta">
-                    <span>{material.type}</span>
-                    <span>{material.duration}</span>
+                    <span>{material.moduleTitle}</span>
                   </div>
                 </div>
 
@@ -299,78 +232,87 @@ export default function StudentCourseDetail() {
           </div>
         </section>
 
-
         {/* QUIZ LIST */}
         <section className="student-detail-quizzes">
-        <div className="student-section-heading">
+          <div className="student-section-heading">
             <div>
-            <h2>Kuis dan Evaluasi</h2>
-            <p>
+              <h2>Kuis dan Evaluasi</h2>
+              <p>
                 Uji pemahamanmu melalui kuis yang tersedia pada course ini.
-            </p>
+              </p>
             </div>
 
             <span className="student-section-count">
-            {course.quizzes.length} Kuis
+              {quizzes.length} Kuis
             </span>
-        </div>
+          </div>
 
-        <div className="student-quiz-list">
-            {course.quizzes.map((quiz) => (
-            <div className="student-quiz-item" key={quiz.id}>
-                <div className="student-quiz-icon">
-                📝
-                </div>
+          <div className="student-quiz-list">
+            {quizzes.map((quiz) => (
+              <div className="student-quiz-item" key={quiz.id}>
+                <div className="student-quiz-icon">📝</div>
 
                 <div className="student-quiz-information">
-                <h3>{quiz.title}</h3>
-                <p>{quiz.description}</p>
-
-                <div className="student-quiz-meta">
-                    <span>{quiz.questions} Soal</span>
-                    <span>{quiz.duration}</span>
-                    <span>{quiz.status}</span>
-                </div>
+                  <h3>{quiz.title}</h3>
+                  <p>Materi: {quiz.lessonTitle}</p>
                 </div>
 
                 <div className="student-quiz-action">
-                <Link
-                    to={`/student/courses/${id}/quiz/${quiz.id}`}
-                    className="student-quiz-button"
-                >
-                    Kerjakan Kuis →
-                </Link>
+                  {progress.enrolled && (
+                    <Link
+                      to={`/student/courses/${id}/quiz/${quiz.id}`}
+                      className="student-quiz-button"
+                    >
+                      Kerjakan Kuis →
+                    </Link>
+                  )}
                 </div>
-            </div>
+              </div>
             ))}
-        </div>
+          </div>
         </section>
-
 
         {/* COURSE ACTION */}
         <section className="student-detail-action">
-          <div>
-            <h3>Siap melanjutkan pembelajaran?</h3>
-            <p>
-              Buka materi untuk mulai belajar dan menyelesaikan course.
-            </p>
-          </div>
+          {progress.enrolled ? (
+            <>
+              <div>
+                <h3>Siap melanjutkan pembelajaran?</h3>
+                <p>
+                  Buka materi untuk mulai belajar dan menyelesaikan course.
+                </p>
+              </div>
 
-            <Link
-                to={`/student/courses/${id}/learn/${
-                    course.materials.find((material) => !material.completed)?.id ||
-                    course.materials[0].id
-                }`}
-                className="student-primary-button"
+              {nextMaterial && (
+                <Link
+                  to={`/student/courses/${id}/learn/${nextMaterial.id}`}
+                  className="student-primary-button"
                 >
-                Mulai Belajar
-            </Link>
-            <Link
+                  Mulai Belajar
+                </Link>
+              )}
+              <Link
                 to={`/student/courses/${id}/ai`}
                 className="student-ai-button"
-                >
+              >
                 ✦ Tanya AI tentang Course Ini
-            </Link>
+              </Link>
+            </>
+          ) : (
+            <>
+              <div>
+                <h3>Kamu belum terdaftar di course ini</h3>
+                <p>Daftar dulu untuk membuka materi dan kuis.</p>
+              </div>
+
+              <button
+                className="student-primary-button"
+                onClick={handleEnroll}
+              >
+                Daftar Course
+              </button>
+            </>
+          )}
         </section>
       </main>
     </div>

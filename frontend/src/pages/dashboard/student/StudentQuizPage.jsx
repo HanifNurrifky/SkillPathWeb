@@ -1,104 +1,41 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useAuth } from "../../../context/AuthContext";
+import { studentApi } from "../../../services/api";
 import "./StudentQuizPage.css";
-
-const quizData = {
-  1: {
-    title: "Quiz Dasar Web Development",
-    course: "Web Development",
-    description:
-      "Kuis ini menguji pemahaman peserta mengenai konsep dasar pengembangan website.",
-    duration: 20,
-    questions: [
-      {
-        id: 1,
-        question: "Apa kepanjangan dari HTML?",
-        options: [
-          "Hyper Text Markup Language",
-          "High Text Machine Language",
-          "Hyper Transfer Markup Language",
-          "Home Tool Markup Language",
-        ],
-        answer: 0,
-      },
-      {
-        id: 2,
-        question: "Tag HTML yang digunakan untuk membuat hyperlink adalah?",
-        options: ["<link>", "<a>", "<href>", "<url>"],
-        answer: 1,
-      },
-      {
-        id: 3,
-        question: "Bahasa yang digunakan untuk mengatur tampilan halaman web adalah?",
-        options: ["Python", "SQL", "CSS", "Java"],
-        answer: 2,
-      },
-      {
-        id: 4,
-        question: "Manakah ekstensi file JavaScript yang benar?",
-        options: [".html", ".css", ".py", ".js"],
-        answer: 3,
-      },
-      {
-        id: 5,
-        question: "Apa fungsi utama JavaScript pada website?",
-        options: [
-          "Mengatur struktur database",
-          "Menambahkan interaksi pada halaman web",
-          "Mengatur koneksi internet",
-          "Menggantikan HTML sepenuhnya",
-        ],
-        answer: 1,
-      },
-    ],
-  },
-
-  2: {
-    title: "Quiz Dasar Python",
-    course: "Python Programming",
-    description:
-      "Kuis ini menguji pemahaman peserta mengenai dasar-dasar bahasa pemrograman Python.",
-    duration: 15,
-    questions: [
-      {
-        id: 1,
-        question: "Manakah perintah untuk menampilkan output di Python?",
-        options: ["echo()", "printf()", "print()", "display()"],
-        answer: 2,
-      },
-      {
-        id: 2,
-        question: "Manakah tipe data untuk bilangan bulat di Python?",
-        options: ["string", "integer", "boolean", "list"],
-        answer: 1,
-      },
-      {
-        id: 3,
-        question: "Simbol untuk komentar satu baris di Python adalah?",
-        options: ["//", "/*", "#", "--"],
-        answer: 2,
-      },
-    ],
-  },
-};
 
 export default function StudentQuizPage() {
   const { courseId, quizId } = useParams();
   const { user } = useAuth();
 
-  const quiz = quizData[quizId];
+  const [quiz, setQuiz] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   const [started, setStarted] = useState(false);
-  const [answers, setAnswers] = useState({});
+  const [answers, setAnswers] = useState({}); // { questionId: choiceId }
   const [currentQuestion, setCurrentQuestion] = useState(0);
-  const [submitted, setSubmitted] = useState(false);
+  const [result, setResult] = useState(null); // hasil dari backend: { score, ... }
+  const [submitting, setSubmitting] = useState(false);
 
-  if (!quiz) {
+  useEffect(() => {
+    studentApi
+      .quiz(quizId)
+      .then(setQuiz)
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, [quizId]);
+
+  if (loading) {
+    return <p className="center-text">Memuat...</p>;
+  }
+
+  if (!quiz || quiz.questions.length === 0) {
     return (
       <div className="quiz-not-found">
-        <h2>Kuis tidak ditemukan</h2>
+        <h2>Kuis tidak tersedia</h2>
+        <p>{error || "Kuis ini belum memiliki soal."}</p>
         <Link to={`/student/courses/${courseId}`}>
           Kembali ke Course
         </Link>
@@ -106,32 +43,42 @@ export default function StudentQuizPage() {
     );
   }
 
+  const submitted = result !== null;
   const question = quiz.questions[currentQuestion];
   const totalQuestions = quiz.questions.length;
   const answeredCount = Object.keys(answers).length;
 
-  const score = Math.round(
-    (quiz.questions.filter(
-      (item) => answers[item.id] === item.answer
-    ).length /
-      totalQuestions) *
-      100
-  );
+  // Penilaian dilakukan backend; frontend hanya menampilkan hasilnya.
+  const score = result ? result.score : 0;
+  const correctCount = Math.round((score * totalQuestions) / 100);
 
-  function handleAnswer(optionIndex) {
+  function handleAnswer(choiceId) {
     setAnswers((previous) => ({
       ...previous,
-      [question.id]: optionIndex,
+      [question.id]: choiceId,
     }));
   }
 
-  function handleSubmit() {
-    const confirmed = window.confirm(
-      "Apakah kamu yakin ingin mengumpulkan jawaban?"
-    );
+  async function handleSubmit() {
+    if (answeredCount < totalQuestions) {
+      alert("Jawab semua soal dulu sebelum mengumpulkan.");
+      return;
+    }
+    if (!window.confirm("Apakah kamu yakin ingin mengumpulkan jawaban?")) {
+      return;
+    }
 
-    if (confirmed) {
-      setSubmitted(true);
+    setSubmitting(true);
+    try {
+      const payload = Object.entries(answers).map(([questionId, choiceId]) => ({
+        question_id: Number(questionId),
+        choice_id: choiceId,
+      }));
+      setResult(await studentApi.submitQuiz(quiz.id, payload));
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -139,7 +86,7 @@ export default function StudentQuizPage() {
     setStarted(false);
     setAnswers({});
     setCurrentQuestion(0);
-    setSubmitted(false);
+    setResult(null);
   }
 
   return (
@@ -161,11 +108,11 @@ export default function StudentQuizPage() {
         <main className="quiz-introduction">
           <div className="quiz-intro-icon">📝</div>
 
-          <span className="quiz-category">{quiz.course}</span>
+          <span className="quiz-category">Kuis</span>
 
           <h1>{quiz.title}</h1>
 
-          <p>{quiz.description}</p>
+          <p>Jawab semua soal, lalu kumpulkan untuk melihat nilaimu.</p>
 
           <div className="quiz-info-grid">
             <div>
@@ -174,8 +121,8 @@ export default function StudentQuizPage() {
             </div>
 
             <div>
-              <strong>{quiz.duration} Menit</strong>
-              <span>Durasi</span>
+              <strong>{quiz.passing_score}</strong>
+              <span>Nilai Lulus</span>
             </div>
 
             <div>
@@ -204,12 +151,12 @@ export default function StudentQuizPage() {
       ) : submitted ? (
         <main className="quiz-result">
           <div className="quiz-result-icon">
-            {score >= 70 ? "🎉" : "📚"}
+            {score >= quiz.passing_score ? "🎉" : "📚"}
           </div>
 
           <span className="quiz-category">Hasil Pengerjaan</span>
 
-          <h1>{score >= 70 ? "Selamat!" : "Tetap Semangat!"}</h1>
+          <h1>{score >= quiz.passing_score ? "Selamat!" : "Tetap Semangat!"}</h1>
 
           <p>Kamu telah menyelesaikan {quiz.title}.</p>
 
@@ -220,23 +167,12 @@ export default function StudentQuizPage() {
 
           <div className="quiz-result-details">
             <div>
-              <strong>
-                {
-                  quiz.questions.filter(
-                    (item) => answers[item.id] === item.answer
-                  ).length
-                }
-              </strong>
+              <strong>{correctCount}</strong>
               <span>Jawaban Benar</span>
             </div>
 
             <div>
-              <strong>
-                {totalQuestions -
-                  quiz.questions.filter(
-                    (item) => answers[item.id] === item.answer
-                  ).length}
-              </strong>
+              <strong>{totalQuestions - correctCount}</strong>
               <span>Jawaban Salah</span>
             </div>
 
@@ -263,7 +199,7 @@ export default function StudentQuizPage() {
         <main className="quiz-session">
           <div className="quiz-session-header">
             <div>
-              <span className="quiz-category">{quiz.course}</span>
+              <span className="quiz-category">Kuis</span>
               <h1>{quiz.title}</h1>
             </div>
 
@@ -289,19 +225,19 @@ export default function StudentQuizPage() {
               <span>{answeredCount} soal dijawab</span>
             </div>
 
-            <h2>{question.question}</h2>
+            <h2>{question.text}</h2>
 
             <div className="quiz-options">
-              {question.options.map((option, index) => (
+              {question.choices.map((choice, index) => (
                 <button
-                  key={index}
+                  key={choice.id}
                   className={`quiz-option ${
-                    answers[question.id] === index ? "selected" : ""
+                    answers[question.id] === choice.id ? "selected" : ""
                   }`}
-                  onClick={() => handleAnswer(index)}
+                  onClick={() => handleAnswer(choice.id)}
                 >
                   <span>{String.fromCharCode(65 + index)}</span>
-                  {option}
+                  {choice.text}
                 </button>
               ))}
             </div>
@@ -320,8 +256,9 @@ export default function StudentQuizPage() {
               <button
                 className="quiz-submit-button"
                 onClick={handleSubmit}
+                disabled={submitting}
               >
-                Kumpulkan Jawaban
+                {submitting ? "Mengirim..." : "Kumpulkan Jawaban"}
               </button>
             ) : (
               <button
